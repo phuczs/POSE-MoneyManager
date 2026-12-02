@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POSE Money Manager — Tải ứng dụng Android</title>
+  <meta name="description" content="Quản lý chi tiêu cá nhân thông minh trên Android với lịch chi tiêu hàng ngày, AI Assistant và đồng bộ thông báo ngân hàng." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">₫</span>
+        <span>POSE Money Manager</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" data-i18n="navFeatures">Tính năng</a>
+        <a href="#install" data-i18n="navInstall">Hướng dẫn cài</a>
+        <a href="https://github.com/phuczs/POSE-MoneyManager" target="_blank" rel="noopener">GitHub</a>
+        <button id="langToggle" class="lang-btn" type="button">EN</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="badge" data-i18n="badge">Android 7.0+ (API 24) · Miễn phí · Firebase Sync</div>
+          <h1 data-i18n="heroTitle">Quản lý thu chi thông minh, gọn nhẹ ngay trên Android.</h1>
+          <p class="hero-sub" data-i18n="heroSubtitle">
+            Theo dõi chi tiêu từng ngày bằng tờ lịch trực quan, nhập giao dịch siêu tốc với AI Quick Add và tự động ghi nhận biến động số dư ngân hàng.
+          </p>
+
+          <div class="cta-row">
+            <a id="downloadBtn" class="btn btn-primary" href="https://github.com/phuczs/POSE-MoneyManager/releases" target="_blank" rel="noopener">
+              <span data-i18n="downloadBtn">Tải APK (Android)</span>
+            </a>
+            <a class="btn btn-secondary" href="#install" data-i18n="guideBtn">Xem cách cài đặt</a>
+          </div>
+
+          <div id="releaseMeta" class="release-meta" data-i18n="releaseChecking">
+            Đang kiểm tra phiên bản mới nhất trên GitHub Releases...
+          </div>
+
+          <dl class="quick-specs">
+            <div><dt>Package</dt><dd><code>pose.moneymanager</code></dd></div>
+            <div><dt data-i18n="specOsLabel">Hệ điều hành</dt><dd>Android 7.0+</dd></div>
+            <div><dt data-i18n="specSyncLabel">Đồng bộ</dt><dd>Firebase Realtime</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <div class="app-header">
+              <span class="app-greeting" data-i18n="mockGreeting">Xin chào, Minh Phúc</span>
+              <span class="app-chip">Dashboard</span>
+            </div>
+            <div class="balance-card">
+              <small data-i18n="mockBalanceLabel">Tổng số dư</small>
+              <strong>14.850.000 ₫</strong>
+              <div class="balance-split">
+                <span class="inc">+ 22.000.000 ₫</span>
+                <span class="exp">- 7.150.000 ₫</span>
+              </div>
+            </div>
+            <div class="mini-calendar">
+              <div class="mini-cal-head">
+                <span data-i18n="mockCalTitle">Lịch chi tiêu tháng</span>
+                <span>-245k / ngày</span>
+              </div>
+              <div class="mini-cal-grid">
+                <span>1<small>-45k</small></span>
+                <span class="active">2<small>-120k</small></span>
+                <span>3<small>-80k</small></span>
+                <span>4<small>-310k</small></span>
+                <span>5<small>-55k</small></span>
+                <span>6<small>+5M</small></span>
+              </div>
+            </div>
+            <div class="quick-methods">
+              <div class="method-pill" data-i18n="mockManual">Nhập thủ công</div>
+              <div class="method-pill accent" data-i18n="mockQuickAdd">Quick Add AI</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="featuresTitle">Tính năng nổi bật</h2>
+          <p data-i18n="featuresSub">Thiết kế cho tốc độ ghi chép hàng ngày và khả năng phân tích tài chính cá nhân.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="card">
+            <span class="card-tag">Dashboard</span>
+            <h3 data-i18n="f1Title">Lịch chi tiêu từng ngày</h3>
+            <p data-i18n="f1Desc">Xem ngay tổng tiền đã chi trên từng ngày trong tháng ngay tại màn hình chính để kiểm soát nhịp độ tiêu dùng.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">Auto Sync</span>
+            <h3 data-i18n="f2Title">Đọc thông báo ngân hàng</h3>
+            <p data-i18n="f2Desc">Tự động nhận diện thông báo biến động số dư từ app ngân hàng ngay trên thiết bị, đối soát nhanh không bỏ sót.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">AI Assistant</span>
+            <h3 data-i18n="f3Title">Quick Add &amp; AI Chat</h3>
+            <p data-i18n="f3Desc">Gõ tự nhiên như "Ăn sáng 45k" để AI tự bóc tách số tiền, danh mục; hỏi đáp tài chính và phân tích Financial DNA.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">Budgets &amp; Stats</span>
+            <h3 data-i18n="f4Title">Ngân sách &amp; Dự báo dòng tiền</h3>
+            <p data-i18n="f4Desc">Đặt hạn mức theo danh mục, theo dõi thu/chi theo kỳ, dự báo số dư cuối tháng và xuất báo cáo CSV/PDF.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">Security</span>
+            <h3 data-i18n="f5Title">Khóa sinh trắc học &amp; Cloud Sync</h3>
+            <p data-i18n="f5Desc">Bảo vệ dữ liệu bằng vân tay/khuôn mặt và đồng bộ an toàn qua tài khoản Firebase của riêng bạn.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">Automation</span>
+            <h3 data-i18n="f6Title">Giao dịch định kỳ &amp; Thử thách</h3>
+            <p data-i18n="f6Desc">Tự động nhắc và ghi nhận hóa đơn định kỳ, đồng thời duy trì thói quen tiết kiệm qua Savings Challenge.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="installTitle">Hướng dẫn cài đặt APK trên Android</h2>
+          <p data-i18n="installSub">Vì ứng dụng được phát hành trực tiếp qua file APK ngoài Google Play, hãy làm theo 3 bước sau:</p>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <h3 data-i18n="s1Title">Tải file APK về máy</h3>
+            <p data-i18n="s1Desc">Nhấn nút "Tải APK (Android)" ở đầu trang để tải bản build mới nhất từ GitHub Releases.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <h3 data-i18n="s2Title">Cho phép nguồn không xác định</h3>
+            <p data-i18n="s2Desc">Mở file vừa tải. Nếu Android hỏi, chọn Cài đặt → Bật "Cho phép từ nguồn này" cho trình duyệt của bạn.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <h3 data-i18n="s3Title">Cấp quyền thông báo (tùy chọn)</h3>
+            <p data-i18n="s3Desc">Nếu muốn tự động ghi nhận giao dịch từ ngân hàng, vào phần Bank Sync trong app để cấp quyền Notification Access.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>POSE Money Manager · Android Expense Tracker</span>
+      <div class="footer-links">
+        <a href="https://github.com/phuczs/POSE-MoneyManager" target="_blank" rel="noopener">Source Code</a>
+        <a href="https://github.com/phuczs/POSE-MoneyManager/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

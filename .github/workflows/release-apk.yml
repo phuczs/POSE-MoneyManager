@@ -1,0 +1,143 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release tag (vd: v1.0.0 — để trống sẽ tự dùng v1.0.<run_number>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    name: 📦 Build & Publish APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ☕ Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 🐘 Set up Gradle & Dependency Cache
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: 🔑 Configure google-services.json & local.properties
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          API_KEY: ${{ secrets.API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          mkdir -p app
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Loaded real app/google-services.json from GitHub Secrets"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON secret chưa được cấu hình — đang dùng mock config (Firebase login sẽ không hoạt động ở bản build này)."
+            cat << 'EOF' > app/google-services.json
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "moneymanager-dummy",
+              "storage_bucket": "moneymanager-dummy.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:abcdef0123456789",
+                  "android_client_info": {
+                    "package_name": "pose.moneymanager"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "dummy_web_client_id_for_ci.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [{ "current_key": "dummy_api_key_for_ci_build" }],
+                "services": {}
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          fi
+
+          touch local.properties
+          printf 'apiKey=%s\n' "$API_KEY" >> local.properties
+          printf 'geminiApiKey=%s\n' "$GEMINI_API_KEY" >> local.properties
+
+      - name: 🔨 Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: 🏷️ Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.version_tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v1.0.${RUN_NUMBER}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: 🏗️ Build & Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p dist
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            ./gradlew assembleRelease --no-daemon
+            echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+            BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+            "$BUILD_TOOLS_DIR/zipalign" -p -f 4 \
+              app/build/outputs/apk/release/app-release-unsigned.apk \
+              dist/app-aligned.apk
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks release.keystore \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass env:KEY_PASSWORD \
+              --out "dist/POSE-MoneyManager-${RELEASE_TAG}.apk" \
+              dist/app-aligned.apk
+            rm -f release.keystore dist/app-aligned.apk
+          else
+            echo "::warning::Chưa cấu hình KEYSTORE secrets — fallback sang assembleDebug để APK có thể cài trực tiếp trên Android."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/POSE-MoneyManager-${RELEASE_TAG}-debug.apk"
+          fi
+
+      - name: 📦 Upload APK Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSE-MoneyManager-${{ steps.meta.outputs.tag }}
+          path: dist/*.apk
+          retention-days: 14
+
+      - name: 🚀 Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: POSE Money Manager ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: dist/*.apk
