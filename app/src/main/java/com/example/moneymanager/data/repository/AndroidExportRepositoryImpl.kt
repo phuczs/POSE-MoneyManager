@@ -1,9 +1,14 @@
 package com.example.moneymanager.data.repository
 
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Log
 import com.example.moneymanager.domain.model.Transaction
 import com.example.moneymanager.domain.repository.ExportRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -11,28 +16,73 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
-import android.os.Environment
-
 class AndroidExportRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ExportRepository {
 
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+    companion object {
+        private const val TAG = "AndroidExportRepo"
+    }
 
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+    private val numberFormat = NumberFormat.getNumberInstance(Locale.US).apply {
+        maximumFractionDigits = 2
+    }
+
+    /**
+     * Always write to app-private cache/exports directory first so FileProvider can share it
+     * reliably on all Android versions without triggering Scoped Storage EACCES errors.
+     */
     private fun getExportDirectory(): File {
-        val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (!publicDownloads.exists()) {
-            publicDownloads.mkdirs()
+        val exportDir = File(context.cacheDir, "exports")
+        if (!exportDir.exists()) {
+            exportDir.mkdirs()
         }
-        return if (publicDownloads.exists()) {
-            publicDownloads
-        } else {
-            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir
+        return exportDir
+    }
+
+    /**
+     * Copies the generated export file into the public Downloads directory using MediaStore
+     * on Android 10+ (API 29+) so it is immediately visible in the system Files / Downloads app.
+     */
+    private fun copyToPublicDownloads(sourceFile: File, displayName: String, mimeType: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                    put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    resolver.openOutputStream(uri)?.use { out ->
+                        sourceFile.inputStream().use { input ->
+                            input.copyTo(out)
+                        }
+                    }
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                if (publicDownloads.exists() || publicDownloads.mkdirs()) {
+                    val destFile = File(publicDownloads, displayName)
+                    sourceFile.copyTo(destFile, overwrite = true)
+                }
+            }
+        } catch (e: Exception) {
+            // Non-fatal: the cached file is still valid and shareable via FileProvider
+            Log.w(TAG, "Could not copy export to public Downloads: ${e.message}")
         }
     }
 
@@ -42,7 +92,8 @@ class AndroidExportRepositoryImpl @Inject constructor(
     ): Result<File> = withContext(Dispatchers.IO) {
         try {
             val exportDir = getExportDirectory()
-            val file = File(exportDir, if (fileName.endsWith(".csv")) fileName else "$fileName.csv")
+            val finalName = if (fileName.endsWith(".csv", ignoreCase = true)) fileName else "$fileName.csv"
+            val file = File(exportDir, finalName)
 
             val sb = java.lang.StringBuilder()
             // UTF-8 BOM for Excel compatibility
@@ -52,14 +103,17 @@ class AndroidExportRepositoryImpl @Inject constructor(
 
             for (tx in transactions) {
                 val dateStr = dateFormat.format(Date(tx.date))
-                val safeDesc = "\"" + tx.description.replace("\"", "\"\"") + "\""
-                val safeCat = "\"" + tx.category.replace("\"", "\"\"") + "\""
-                sb.append("${tx.id},$dateStr,${tx.type},$safeCat,${tx.amount},$safeDesc\n")
+                val safeDesc = "\"" + tx.description.replace("\"", "\"\"").replace("\n", " ") + "\""
+                val safeCat = "\"" + tx.category.replace("\"", "\"\"").replace("\n", " ") + "\""
+                val plainAmount = java.math.BigDecimal.valueOf(tx.amount).stripTrailingZeros().toPlainString()
+                sb.append("${tx.id},$dateStr,${tx.type},$safeCat,$plainAmount,$safeDesc\n")
             }
 
             file.writeText(sb.toString(), Charsets.UTF_8)
+            copyToPublicDownloads(file, finalName, "text/csv")
             Result.success(file)
         } catch (e: Exception) {
+            Log.e(TAG, "CSV export failed", e)
             Result.failure(e)
         }
     }
@@ -69,11 +123,12 @@ class AndroidExportRepositoryImpl @Inject constructor(
         title: String,
         fileName: String
     ): Result<File> = withContext(Dispatchers.IO) {
+        val pdfDocument = PdfDocument()
         try {
             val exportDir = getExportDirectory()
-            val file = File(exportDir, if (fileName.endsWith(".pdf")) fileName else "$fileName.pdf")
+            val finalName = if (fileName.endsWith(".pdf", ignoreCase = true)) fileName else "$fileName.pdf"
+            val file = File(exportDir, finalName)
 
-            val pdfDocument = PdfDocument()
             val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // A4 portrait: 595 x 842 pt
             var page = pdfDocument.startPage(pageInfo)
             var canvas = page.canvas
@@ -120,17 +175,17 @@ class AndroidExportRepositoryImpl @Inject constructor(
             }
             canvas.drawRect(40f, y, 555f, y + 50f, summaryPaint)
 
-            canvas.drawText(String.format(Locale.US, "Total Income: $%.2f", totalIncome), 50f, y + 20f, headerPaint)
-            canvas.drawText(String.format(Locale.US, "Total Expense: $%.2f", totalExpense), 220f, y + 20f, headerPaint)
-            canvas.drawText(String.format(Locale.US, "Net Balance: $%.2f", netBalance), 400f, y + 20f, headerPaint)
+            canvas.drawText("Income: ${numberFormat.format(totalIncome)}", 50f, y + 28f, headerPaint)
+            canvas.drawText("Expense: ${numberFormat.format(totalExpense)}", 220f, y + 28f, headerPaint)
+            canvas.drawText("Net: ${numberFormat.format(netBalance)}", 400f, y + 28f, headerPaint)
             y += 70f
 
             // Table Header
             canvas.drawText("Date", 40f, y, headerPaint)
-            canvas.drawText("Category", 140f, y, headerPaint)
-            canvas.drawText("Description", 260f, y, headerPaint)
-            canvas.drawText("Type", 440f, y, headerPaint)
-            canvas.drawText("Amount", 500f, y, headerPaint)
+            canvas.drawText("Category", 125f, y, headerPaint)
+            canvas.drawText("Description", 240f, y, headerPaint)
+            canvas.drawText("Type", 415f, y, headerPaint)
+            canvas.drawText("Amount", 480f, y, headerPaint)
             y += 10f
             canvas.drawLine(40f, y, 555f, y, linePaint)
             y += 20f
@@ -148,28 +203,33 @@ class AndroidExportRepositoryImpl @Inject constructor(
 
                     // Table Header on new page
                     canvas.drawText("Date", 40f, y, headerPaint)
-                    canvas.drawText("Category", 140f, y, headerPaint)
-                    canvas.drawText("Description", 260f, y, headerPaint)
-                    canvas.drawText("Type", 440f, y, headerPaint)
-                    canvas.drawText("Amount", 500f, y, headerPaint)
+                    canvas.drawText("Category", 125f, y, headerPaint)
+                    canvas.drawText("Description", 240f, y, headerPaint)
+                    canvas.drawText("Type", 415f, y, headerPaint)
+                    canvas.drawText("Amount", 480f, y, headerPaint)
                     y += 10f
                     canvas.drawLine(40f, y, 555f, y, linePaint)
                     y += 20f
                 }
 
                 val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(tx.date))
-                val truncatedDesc = if (tx.description.length > 22) tx.description.take(20) + ".." else tx.description
-                val truncatedCat = if (tx.category.length > 15) tx.category.take(13) + ".." else tx.category
+                val cleanDesc = tx.description.replace("\n", " ")
+                val cleanCat = tx.category.replace("\n", " ")
+                val truncatedDesc = if (cleanDesc.length > 24) cleanDesc.take(22) + ".." else cleanDesc
+                val truncatedCat = if (cleanCat.length > 15) cleanCat.take(13) + ".." else cleanCat
+                val typeLabel = tx.type.replaceFirstChar {
+                    if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+                }
 
                 canvas.drawText(dateStr, 40f, y, textPaint)
-                canvas.drawText(truncatedCat, 140f, y, textPaint)
-                canvas.drawText(truncatedDesc, 260f, y, textPaint)
-                canvas.drawText(tx.type.capitalize(Locale.getDefault()), 440f, y, textPaint)
+                canvas.drawText(truncatedCat, 125f, y, textPaint)
+                canvas.drawText(truncatedDesc, 240f, y, textPaint)
+                canvas.drawText(typeLabel, 415f, y, textPaint)
 
                 val amountPaint = Paint(textPaint).apply {
                     color = if (tx.type.equals("income", ignoreCase = true)) Color.parseColor("#2E7D32") else Color.parseColor("#C62828")
                 }
-                canvas.drawText(String.format(Locale.US, "$%.2f", tx.amount), 500f, y, amountPaint)
+                canvas.drawText(numberFormat.format(tx.amount), 480f, y, amountPaint)
 
                 y += 22f
             }
@@ -179,11 +239,14 @@ class AndroidExportRepositoryImpl @Inject constructor(
             FileOutputStream(file).use { out ->
                 pdfDocument.writeTo(out)
             }
-            pdfDocument.close()
 
+            copyToPublicDownloads(file, finalName, "application/pdf")
             Result.success(file)
         } catch (e: Exception) {
+            Log.e(TAG, "PDF export failed", e)
             Result.failure(e)
+        } finally {
+            pdfDocument.close()
         }
     }
 }

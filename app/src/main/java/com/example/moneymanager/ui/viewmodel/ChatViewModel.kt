@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneymanager.data.local.AnomalyPreferences
 import com.example.moneymanager.domain.model.ChatMessage
+import com.example.moneymanager.domain.model.ChatSession
 import com.example.moneymanager.domain.model.SmartReplyChip
 import com.example.moneymanager.domain.repository.AiServiceRepository
 import com.example.moneymanager.domain.repository.AuthRepository
@@ -17,6 +18,7 @@ import com.example.moneymanager.domain.usecase.transaction.GetAllTransactionsUse
 import com.example.moneymanager.util.PromptUtils
 import com.example.moneymanager.util.toCurrencyString
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +43,14 @@ class ChatViewModel @Inject constructor(
     private val anomalyPreferences: AnomalyPreferences
 ) : ViewModel() {
 
+    // --- Sessions & Current Session ---
+    private val _sessions = MutableStateFlow<List<ChatSession>>(emptyList())
+    val sessions: StateFlow<List<ChatSession>> = _sessions.asStateFlow()
+
+    private val _currentSession = MutableStateFlow<ChatSession?>(null)
+    val currentSession: StateFlow<ChatSession?> = _currentSession.asStateFlow()
+
+    // --- Messages in Active Session ---
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
 
@@ -53,37 +63,237 @@ class ChatViewModel @Inject constructor(
 
     private var financialContextPrompt: String = ""
     private var currentUserId: String = "local_user"
+    private var messageCollectionJob: Job? = null
 
     init {
-        observeUserAndHistory()
+        observeUserAndSessions()
     }
 
-    private fun observeUserAndHistory() {
+    private fun observeUserAndSessions() {
         viewModelScope.launch {
             authRepository.currentUser.collectLatest { user ->
                 currentUserId = user?.id ?: "local_user"
-                loadChatHistory(currentUserId)
+                loadSessions(currentUserId)
                 initializeFinancialContext()
             }
         }
     }
 
-    private fun loadChatHistory(userId: String) {
+    private fun loadSessions(userId: String) {
         viewModelScope.launch {
-            chatHistoryRepository.getMessages(userId).collectLatest { persistedMessages ->
+            chatHistoryRepository.getSessions(userId).collectLatest { sessionsList ->
+                _sessions.value = sessionsList
+                val current = _currentSession.value
+
+                if (sessionsList.isEmpty()) {
+                    // Create default first session if none exists
+                    val defaultTitle = getDefaultSessionTitle()
+                    val newSession = chatHistoryRepository.createNewSession(userId, defaultTitle)
+                    _currentSession.value = newSession
+                    observeMessagesForSession(newSession.id)
+                } else if (current == null || sessionsList.none { it.id == current.id }) {
+                    // Pick the most recent session
+                    val latest = sessionsList.first()
+                    _currentSession.value = latest
+                    observeMessagesForSession(latest.id)
+                } else {
+                    // Update currentSession object in case title changed
+                    val updated = sessionsList.firstOrNull { it.id == current.id }
+                    if (updated != null) {
+                        _currentSession.value = updated
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observeMessagesForSession(sessionId: String) {
+        messageCollectionJob?.cancel()
+        messageCollectionJob = viewModelScope.launch {
+            chatHistoryRepository.getMessagesForSession(sessionId).collectLatest { persistedMessages ->
                 if (persistedMessages.isEmpty()) {
-                    val currentLanguage = settingsRepository.currentLanguage.value
-                    val welcomeText = if (currentLanguage == "vi")
-                        "Xin chào! Tôi là trợ lý tài chính của bạn. Dựa trên dữ liệu tháng này, tôi có thể giúp gì cho bạn?"
-                    else
-                        "Hello! I am your financial assistant. Based on this month's data, how can I help you?"
-                    val initialMessage = ChatMessage(content = welcomeText, isFromUser = false)
-                    chatHistoryRepository.saveMessage(userId, initialMessage)
+                    val welcomeText = getWelcomeText()
+                    val initialMessage = ChatMessage(
+                        sessionId = sessionId,
+                        content = welcomeText,
+                        isFromUser = false
+                    )
+                    chatHistoryRepository.saveMessage(currentUserId, sessionId, initialMessage)
                 } else {
                     _messages.value = persistedMessages
                 }
             }
         }
+    }
+
+    fun startNewChat() {
+        viewModelScope.launch {
+            val defaultTitle = getDefaultSessionTitle()
+            val newSession = chatHistoryRepository.createNewSession(currentUserId, defaultTitle)
+            _currentSession.value = newSession
+            observeMessagesForSession(newSession.id)
+        }
+    }
+
+    fun selectSession(session: ChatSession) {
+        if (_currentSession.value?.id == session.id) return
+        _currentSession.value = session
+        observeMessagesForSession(session.id)
+    }
+
+    fun deleteSession(session: ChatSession) {
+        viewModelScope.launch {
+            val isCurrent = _currentSession.value?.id == session.id
+            chatHistoryRepository.deleteSession(session.id)
+            if (isCurrent) {
+                val remaining = _sessions.value.filter { it.id != session.id }
+                if (remaining.isNotEmpty()) {
+                    val nextSession = remaining.first()
+                    _currentSession.value = nextSession
+                    observeMessagesForSession(nextSession.id)
+                } else {
+                    startNewChat()
+                }
+            }
+        }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            val session = _currentSession.value
+            if (session != null) {
+                chatHistoryRepository.clearSession(session.id)
+                val welcomeText = getClearedWelcomeText()
+                val initialMessage = ChatMessage(
+                    sessionId = session.id,
+                    content = welcomeText,
+                    isFromUser = false
+                )
+                chatHistoryRepository.saveMessage(currentUserId, session.id, initialMessage)
+            }
+        }
+    }
+
+    fun clearAllHistory() {
+        viewModelScope.launch {
+            chatHistoryRepository.clearHistory(currentUserId)
+            startNewChat()
+        }
+    }
+
+    fun sendSmartReply(chip: SmartReplyChip) {
+        _smartReplies.value = _smartReplies.value.filterNot { it.id == chip.id }
+        sendMessage(chip.promptText)
+    }
+
+    fun sendMessage(messageContent: String) {
+        if (messageContent.isBlank()) return
+
+        val session = _currentSession.value ?: run {
+            viewModelScope.launch {
+                val newSession = chatHistoryRepository.createNewSession(currentUserId, getDefaultSessionTitle())
+                _currentSession.value = newSession
+                observeMessagesForSession(newSession.id)
+                sendMessage(messageContent)
+            }
+            return
+        }
+
+        // Auto-update session title from first user prompt if it's currently default
+        val defaultTitles = listOf("Cuộc trò chuyện mới", "New Chat", "Trò chuyện mới")
+        if (defaultTitles.contains(session.title)) {
+            val smartTitle = messageContent.trim().take(32)
+            if (smartTitle.isNotBlank()) {
+                viewModelScope.launch {
+                    chatHistoryRepository.updateSessionTitle(session.id, smartTitle)
+                    _currentSession.value = session.copy(title = smartTitle)
+                }
+            }
+        }
+
+        val userMessage = ChatMessage(
+            sessionId = session.id,
+            content = messageContent,
+            isFromUser = true
+        )
+        viewModelScope.launch {
+            chatHistoryRepository.saveMessage(currentUserId, session.id, userMessage)
+        }
+
+        val loadingMessageId = UUID.randomUUID().toString()
+        val tempMessages = _messages.value + ChatMessage(
+            id = loadingMessageId,
+            sessionId = session.id,
+            content = "",
+            isFromUser = false,
+            isLoading = true
+        )
+        _messages.value = tempMessages
+
+        viewModelScope.launch {
+            try {
+                val currentLanguage = settingsRepository.currentLanguage.value
+                val prompt = PromptUtils.getChatAdvisorPrompt(
+                    financialContextPrompt, messageContent, languageCode = currentLanguage
+                )
+
+                val result = aiServiceRepository.queryAi(prompt, jsonMode = false)
+
+                removeLoadingMessage(loadingMessageId)
+                result.fold(
+                    onSuccess = { responseText ->
+                        val aiMessage = ChatMessage(
+                            sessionId = session.id,
+                            content = responseText.trim(),
+                            isFromUser = false
+                        )
+                        chatHistoryRepository.saveMessage(currentUserId, session.id, aiMessage)
+                    },
+                    onFailure = { error ->
+                        val errMessage = ChatMessage(
+                            sessionId = session.id,
+                            content = "Connection error: ${error.message}",
+                            isFromUser = false,
+                            isError = true
+                        )
+                        chatHistoryRepository.saveMessage(currentUserId, session.id, errMessage)
+                    }
+                )
+            } catch (e: Exception) {
+                removeLoadingMessage(loadingMessageId)
+                val errMessage = ChatMessage(
+                    sessionId = session.id,
+                    content = "Error: ${e.message}",
+                    isFromUser = false,
+                    isError = true
+                )
+                chatHistoryRepository.saveMessage(currentUserId, session.id, errMessage)
+            }
+        }
+    }
+
+    private fun removeLoadingMessage(messageId: String) {
+        _messages.value = _messages.value.filter { it.id != messageId }
+    }
+
+    private fun getDefaultSessionTitle(): String {
+        return if (settingsRepository.currentLanguage.value == "vi") "Cuộc trò chuyện mới" else "New Chat"
+    }
+
+    private fun getWelcomeText(): String {
+        val currentLanguage = settingsRepository.currentLanguage.value
+        return if (currentLanguage == "vi")
+            "Xin chào! Tôi là trợ lý tài chính của bạn. Dựa trên dữ liệu tháng này, tôi có thể giúp gì cho bạn?"
+        else
+            "Hello! I am your financial assistant. Based on this month's data, how can I help you?"
+    }
+
+    private fun getClearedWelcomeText(): String {
+        val currentLanguage = settingsRepository.currentLanguage.value
+        return if (currentLanguage == "vi")
+            "Đã xóa nội dung cuộc trò chuyện. Tôi có thể giúp gì cho bạn?"
+        else
+            "Conversation cleared. How can I help you?"
     }
 
     private fun initializeFinancialContext() {
@@ -162,68 +372,6 @@ class ChatViewModel @Inject constructor(
                 _chatState.value = ChatUiState.Success
             }
         }
-    }
-
-    fun sendSmartReply(chip: SmartReplyChip) {
-        _smartReplies.value = _smartReplies.value.filterNot { it.id == chip.id }
-        sendMessage(chip.promptText)
-    }
-
-    fun sendMessage(messageContent: String) {
-        if (messageContent.isBlank()) return
-
-        val userMessage = ChatMessage(content = messageContent, isFromUser = true)
-        viewModelScope.launch {
-            chatHistoryRepository.saveMessage(currentUserId, userMessage)
-        }
-
-        val loadingMessageId = UUID.randomUUID().toString()
-        val tempMessages = _messages.value + ChatMessage(id = loadingMessageId, content = "", isFromUser = false, isLoading = true)
-        _messages.value = tempMessages
-
-        viewModelScope.launch {
-            try {
-                val currentLanguage = settingsRepository.currentLanguage.value
-                val prompt = PromptUtils.getChatAdvisorPrompt(
-                    financialContextPrompt, messageContent, languageCode = currentLanguage
-                )
-
-                val result = aiServiceRepository.queryAi(prompt, jsonMode = false)
-
-                removeLoadingMessage(loadingMessageId)
-                result.fold(
-                    onSuccess = { responseText ->
-                        val aiMessage = ChatMessage(content = responseText.trim(), isFromUser = false)
-                        chatHistoryRepository.saveMessage(currentUserId, aiMessage)
-                    },
-                    onFailure = { error ->
-                        val errMessage = ChatMessage(content = "Connection error: ${error.message}", isFromUser = false, isError = true)
-                        chatHistoryRepository.saveMessage(currentUserId, errMessage)
-                    }
-                )
-            } catch (e: Exception) {
-                removeLoadingMessage(loadingMessageId)
-                val errMessage = ChatMessage(content = "Error: ${e.message}", isFromUser = false, isError = true)
-                chatHistoryRepository.saveMessage(currentUserId, errMessage)
-            }
-        }
-    }
-
-    fun clearHistory() {
-        viewModelScope.launch {
-            chatHistoryRepository.clearHistory(currentUserId)
-            val currentLanguage = settingsRepository.currentLanguage.value
-            val welcomeText = if (currentLanguage == "vi")
-                "Đã xóa lịch sử trò chuyện. Tôi có thể giúp gì cho bạn?"
-            else
-                "Chat history cleared. How can I help you?"
-            val initialMessage = ChatMessage(content = welcomeText, isFromUser = false)
-            chatHistoryRepository.saveMessage(currentUserId, initialMessage)
-        }
-    }
-
-    private fun removeLoadingMessage(messageId: String) {
-        _messages.value = _messages.value.filter { it.id != messageId }
     }
 }
 

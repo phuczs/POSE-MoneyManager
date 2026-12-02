@@ -135,6 +135,14 @@ class MainActivity : FragmentActivity() {
                                         com.example.moneymanager.util.NotificationHelper.NAV_WEEKLY_DIGEST -> {
                                             openWeeklyDigest = true
                                         }
+                                        else -> {
+                                            if (target.startsWith(com.example.moneymanager.util.NotificationHelper.NAV_BANK_DETAIL_PREFIX)) {
+                                                val bankId = target.removePrefix(com.example.moneymanager.util.NotificationHelper.NAV_BANK_DETAIL_PREFIX)
+                                                if (bankId.isNotBlank()) {
+                                                    navController.navigate(com.example.moneymanager.ui.navigation.Screen.BankDetail.createRoute(bankId))
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -47,7 +47,7 @@ class FirebaseCategoryRepository @Inject constructor(
             .whereEqualTo("type", type)
             .addSnapshotListener { snapshot, err ->
                 if (err != null) {
-                    close(err)
+                    android.util.Log.w("FirebaseCategoryRepo", "Snapshot error: ${err.message}")
                     return@addSnapshotListener
                 }
                 val categories = snapshot?.documents?.mapNotNull { doc ->
@@ -65,7 +65,7 @@ class FirebaseCategoryRepository @Inject constructor(
             .whereEqualTo("parentId", null)
             .addSnapshotListener { snapshot, err ->
                 if (err != null) {
-                    close(err)
+                    android.util.Log.w("FirebaseCategoryRepo", "Snapshot error: ${err.message}")
                     return@addSnapshotListener
                 }
                 val categories = snapshot?.documents?.mapNotNull { doc ->
@@ -84,7 +84,7 @@ class FirebaseCategoryRepository @Inject constructor(
             .whereEqualTo("type", type)
             .addSnapshotListener { snapshot, err ->
                 if (err != null) {
-                    close(err)
+                    android.util.Log.w("FirebaseCategoryRepo", "Snapshot error: ${err.message}")
                     return@addSnapshotListener
                 }
                 val categories = snapshot?.documents?.mapNotNull { doc ->
@@ -102,7 +102,7 @@ class FirebaseCategoryRepository @Inject constructor(
             .whereEqualTo("parentId", parentId)
             .addSnapshotListener { snapshot, err ->
                 if (err != null) {
-                    close(err)
+                    android.util.Log.w("FirebaseCategoryRepo", "Snapshot error: ${err.message}")
                     return@addSnapshotListener
                 }
                 val categories = snapshot?.documents?.mapNotNull { doc ->

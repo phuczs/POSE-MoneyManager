@@ -1,5 +1,6 @@
 package com.example.moneymanager.domain.repository
 
+import com.example.moneymanager.domain.model.CapturedBankNotification
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -34,4 +35,28 @@ interface SettingsRepository {
     /** Ordered list of widget identifiers for the dashboard. */
     val dashboardWidgetsOrder: StateFlow<List<String>>
     fun setDashboardWidgetsOrder(order: List<String>)
+
+    // ─── Onboarding & Currency ────────────────────────────────────────────────
+    val hasCompletedOnboarding: StateFlow<Boolean>
+    fun setOnboardingCompleted(completed: Boolean = true)
+    fun checkUserOnboarding(userId: String)
+
+    val selectedCurrency: StateFlow<String>
+    fun setCurrency(currencyCode: String)
+
+    // ─── Bank Notification Sync & Developer Mode ──────────────────────────────
+    val isDeveloperModeEnabled: StateFlow<Boolean>
+    fun setDeveloperModeEnabled(enabled: Boolean)
+
+    val isBankNotificationSyncEnabled: StateFlow<Boolean>
+    fun setBankNotificationSyncEnabled(enabled: Boolean)
+
+    val monitoredBankPackages: StateFlow<Set<String>>
+    fun toggleMonitoredBankPackage(packageName: String, enabled: Boolean)
+
+    val allowShellTestNotifications: StateFlow<Boolean>
+    fun setAllowShellTestNotifications(enabled: Boolean)
+
+    val recentCapturedNotifications: StateFlow<List<CapturedBankNotification>>
+    fun recordCapturedNotification(entry: CapturedBankNotification)
 }

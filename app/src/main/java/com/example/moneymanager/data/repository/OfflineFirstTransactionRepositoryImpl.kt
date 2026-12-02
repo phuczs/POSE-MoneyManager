@@ -188,6 +188,13 @@ class OfflineFirstTransactionRepositoryImpl @Inject constructor(
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         Log.w(TAG, "Real-time sync listener error: ${error.message}")
+                        if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            synchronized(this@OfflineFirstTransactionRepositoryImpl) {
+                                syncListener?.remove()
+                                syncListener = null
+                                currentSyncUserId = null
+                            }
+                        }
                         return@addSnapshotListener
                     }
                     if (snapshot != null) {

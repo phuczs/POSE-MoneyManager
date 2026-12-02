@@ -26,8 +26,11 @@ class NotificationHelper @Inject constructor(
         const val RECURRING_CHANNEL_NAME = "Recurring Transactions"
         const val AI_COACH_CHANNEL_ID = "ai_coach"
         const val AI_COACH_CHANNEL_NAME = "AI Coach & Weekly Digest"
+        const val BANK_BALANCE_CHANNEL_ID = "bank_balance_alerts"
+        const val BANK_BALANCE_CHANNEL_NAME = "Bank Balance Alerts"
         const val NAV_WEEKLY_DIGEST = "weekly_digest"
         const val NAV_BUDGETS = "budgets"
+        const val NAV_BANK_DETAIL_PREFIX = "bank_detail:"
     }
 
     init {
@@ -64,6 +67,15 @@ class NotificationHelper @Inject constructor(
                 description = "Proactive AI Coach nudges and Monday Weekly Financial Digest"
             }
             manager.createNotificationChannel(aiCoachChannel)
+
+            val bankChannel = NotificationChannel(
+                BANK_BALANCE_CHANNEL_ID,
+                BANK_BALANCE_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts for sandbox bank balance fluctuations and auto-recorded transactions"
+            }
+            manager.createNotificationChannel(bankChannel)
         }
     }
 
@@ -154,6 +166,68 @@ class NotificationHelper @Inject constructor(
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+
+            with(NotificationManagerCompat.from(context)) {
+                notify(notificationId, builder.build())
+            }
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        }
+    }
+
+    fun showBankBalanceAlert(
+        bankAccountId: String,
+        bankLabel: String,
+        accountMasked: String,
+        amountFormatted: String,
+        isCredit: Boolean,
+        autoRecorded: Boolean,
+        categoryName: String,
+        description: String,
+        languageCode: String
+    ) {
+        try {
+            val isVi = languageCode.equals("vi", ignoreCase = true)
+            val sign = if (isCredit) "+" else "-"
+            val title = if (isVi) {
+                "$bankLabel $accountMasked: $sign$amountFormatted"
+            } else {
+                "$bankLabel $accountMasked: $sign$amountFormatted"
+            }
+            val body = if (autoRecorded) {
+                if (isVi) {
+                    "Đã tự động ghi vào '$categoryName' • $description"
+                } else {
+                    "Auto-recorded in '$categoryName' • $description"
+                }
+            } else {
+                if (isVi) {
+                    "Biến động mới đang chờ xác nhận • $description"
+                } else {
+                    "New balance change pending review • $description"
+                }
+            }
+
+            val notificationId = 6400 + (bankAccountId.hashCode() and 0xFF)
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO, "$NAV_BANK_DETAIL_PREFIX$bankAccountId")
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                notificationId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val builder = NotificationCompat.Builder(context, BANK_BALANCE_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_notify_more)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setContentIntent(pendingIntent)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
 
             with(NotificationManagerCompat.from(context)) {

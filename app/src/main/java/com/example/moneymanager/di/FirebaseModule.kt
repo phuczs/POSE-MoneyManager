@@ -85,4 +85,14 @@ object FirebaseModule {
     @Singleton
     fun provideRecurringTransactionDao(database: AppDatabase): com.example.moneymanager.data.local.RecurringTransactionDao =
         database.recurringTransactionDao()
+
+    @Provides
+    @Singleton
+    fun provideBankAccountDao(database: AppDatabase): com.example.moneymanager.data.local.BankAccountDao =
+        database.bankAccountDao()
+
+    @Provides
+    @Singleton
+    fun provideBalanceChangeDao(database: AppDatabase): com.example.moneymanager.data.local.BalanceChangeDao =
+        database.balanceChangeDao()
 }

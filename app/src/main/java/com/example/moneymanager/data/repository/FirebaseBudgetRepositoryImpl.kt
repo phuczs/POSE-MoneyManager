@@ -45,7 +45,10 @@ class FirebaseBudgetRepositoryImpl @Inject constructor(
             .whereGreaterThanOrEqualTo("endDate", firebaseDate)
             .whereLessThanOrEqualTo("startDate", firebaseDate)
             .addSnapshotListener { snapshot, err ->
-                if (err != null) { close(err); return@addSnapshotListener }
+                if (err != null) {
+                    android.util.Log.w("FirebaseBudgetRepo", "Snapshot error: ${err.message}")
+                    return@addSnapshotListener
+                }
                 val budgets = snapshot?.documents?.mapNotNull { doc ->
                     doc.data?.toBudgetDomain(doc.id)
                 } ?: emptyList()
@@ -59,7 +62,10 @@ class FirebaseBudgetRepositoryImpl @Inject constructor(
         val registration = budgetsCollection
             .whereEqualTo("userId", uid)
             .addSnapshotListener { snapshot, err ->
-                if (err != null) { close(err); return@addSnapshotListener }
+                if (err != null) {
+                    android.util.Log.w("FirebaseBudgetRepo", "Snapshot error: ${err.message}")
+                    return@addSnapshotListener
+                }
                 val budgets = snapshot?.documents?.mapNotNull { doc ->
                     doc.data?.toBudgetDomain(doc.id)
                 } ?: emptyList()
@@ -74,7 +80,10 @@ class FirebaseBudgetRepositoryImpl @Inject constructor(
             .whereEqualTo("userId", uid)
             .whereEqualTo("category", category)
             .addSnapshotListener { snapshot, err ->
-                if (err != null) { close(err); return@addSnapshotListener }
+                if (err != null) {
+                    android.util.Log.w("FirebaseBudgetRepo", "Snapshot error: ${err.message}")
+                    return@addSnapshotListener
+                }
                 val budgets = snapshot?.documents?.mapNotNull { doc ->
                     doc.data?.toBudgetDomain(doc.id)
                 }?.sortedByDescending { it.startDate }?.take(limit) ?: emptyList()

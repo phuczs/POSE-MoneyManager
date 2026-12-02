@@ -73,4 +73,16 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindExportRepository(impl: com.example.moneymanager.data.repository.AndroidExportRepositoryImpl): com.example.moneymanager.domain.repository.ExportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBankAccountRepository(
+        impl: com.example.moneymanager.data.repository.RoomBankAccountRepositoryImpl
+    ): com.example.moneymanager.domain.repository.BankAccountRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBalanceChangeRepository(
+        impl: com.example.moneymanager.data.repository.RoomBalanceChangeRepositoryImpl
+    ): com.example.moneymanager.domain.repository.BalanceChangeRepository
 }

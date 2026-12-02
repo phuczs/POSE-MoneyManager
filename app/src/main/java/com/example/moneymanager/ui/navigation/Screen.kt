@@ -5,6 +5,7 @@ sealed class Screen(val route: String) {
     // Auth screens
     object Login : Screen("login_screen")
     object Register : Screen("register_screen")
+    object Onboarding : Screen("onboarding_screen")
     
     // Main app screens
     object Dashboard : Screen("dashboard_screen")
@@ -25,4 +26,13 @@ sealed class Screen(val route: String) {
     object Chat : Screen("chat_screen")
     object RecurringTransactions : Screen("recurring_transactions_screen")
     object FinancialDna : Screen("financial_dna_screen")
+    object BankAccounts : Screen("bank_accounts_screen")
+    object BankDetail : Screen("bank_detail_screen/{bankAccountId}") {
+        fun createRoute(bankAccountId: String): String = "bank_detail_screen/$bankAccountId"
+    }
+    object BankSandbox : Screen("bank_sandbox_screen") {
+        const val routeWithArgs = "bank_sandbox_screen?bankAccountId={bankAccountId}"
+        fun createRoute(bankAccountId: String = ""): String = "bank_sandbox_screen?bankAccountId=$bankAccountId"
+    }
+    object BankSyncSettings : Screen("bank_sync_settings_screen")
 }

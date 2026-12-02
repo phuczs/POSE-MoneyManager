@@ -44,6 +44,7 @@ import com.example.moneymanager.domain.model.NudgeActionTarget
 import com.example.moneymanager.domain.model.Transaction
 import com.example.moneymanager.ui.screens.dashboard.components.ProactiveCoachBanner
 import com.example.moneymanager.ui.screens.dashboard.components.SavingsChallengeCard
+import com.example.moneymanager.ui.screens.dashboard.components.SpendingCalendarCard
 import com.example.moneymanager.ui.screens.dashboard.components.SubscriptionDetectorBottomSheet
 import com.example.moneymanager.ui.screens.dashboard.components.SubscriptionHunterBanner
 import com.example.moneymanager.ui.screens.dashboard.components.WeeklyDigestBottomSheet
@@ -90,8 +91,6 @@ fun DashboardScreen(
 ) {
     val currentUser by authViewModel.currentUser.collectAsState(initial = null)
     val transactionsState by transactionViewModel.transactionsState.collectAsState()
-    val quickAddState by transactionViewModel.quickAddState.collectAsState()
-    val habitualSuggestion by transactionViewModel.habitualSuggestion.collectAsState()
     val insightState by aiInsightViewModel.insightState.collectAsState()
     val activeNudge by proactiveCoachViewModel.activeNudge.collectAsStateWithLifecycle()
     val weeklyDigestState by proactiveCoachViewModel.digestState.collectAsStateWithLifecycle()
@@ -103,7 +102,6 @@ fun DashboardScreen(
     val detectedSubscriptions by savingsAndSubscriptionViewModel.detectedSubscriptions.collectAsStateWithLifecycle()
     val actionMessage by savingsAndSubscriptionViewModel.actionMessage.collectAsStateWithLifecycle()
     var showSubscriptionSheet by remember { mutableStateOf(false) }
-    var quickAddText by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(currentUser) {
@@ -130,19 +128,6 @@ fun DashboardScreen(
     val dashboardWidgetsOrder by authViewModel.dashboardWidgetsOrder.collectAsState()
     val dailyVelocityReport by budgetViewModel.dailyVelocityReport.collectAsState()
     val currencyCode = if (currentLanguage == "vi") "VND" else "USD"
-
-    LaunchedEffect(quickAddState) {
-        when (val state = quickAddState) {
-            is TransactionViewModel.QuickAddState.Success -> {
-                quickAddText = "" // Xóa ô nhập sau khi thành công
-                snackbarHostState.showSnackbar(state.message)
-            }
-            is TransactionViewModel.QuickAddState.Error -> {
-                snackbarHostState.showSnackbar(state.message)
-            }
-            else -> {}
-        }
-    }
 
     LaunchedEffect(Unit) {
         transactionViewModel.loadAllTransactions()
@@ -194,31 +179,27 @@ fun DashboardScreen(
                     }
                 }
             }
-            item {
-                QuickAddCard(
-                    text = quickAddText,
-                    onTextChanged = { quickAddText = it },
-                    isLoading = quickAddState is TransactionViewModel.QuickAddState.Loading,
-                    onSendClick = {
-                        if (quickAddText.isNotBlank()) {
-                            transactionViewModel.processQuickAdd(quickAddText, currentLanguage)
-                        }
-                    },
-                    habitualSuggestion = habitualSuggestion,
-                    onHabitClick = { suggestion ->
-                        transactionViewModel.executeHabit(suggestion, currentLanguage)
-                    },
-                    currencyCode = currencyCode
-                )
-            }
-
             // 2. Quick Actions
             item {
+                Spacer(modifier = Modifier.height(12.dp))
                 QuickActionsSection(
                     onNavigateToStatistics = onNavigateToStatistics,
                     onNavigateToCategories = onNavigateToCategories,
                     onNavigateToChat = onNavigateToChat,
                     onNavigateToFinancialDna = onNavigateToFinancialDna
+                )
+            }
+
+            // Daily Expense Calendar Card
+            item {
+                val allTransactions = (transactionsState as? TransactionViewModel.TransactionsState.Success)
+                    ?.transactions.orEmpty()
+                SpendingCalendarCard(
+                    transactions = allTransactions,
+                    currencyCode = currencyCode,
+                    languageCode = currentLanguage,
+                    onTransactionClick = onTransactionClick,
+                    onAddTransactionClick = onNavigateToAddTransaction
                 )
             }
 
@@ -361,100 +342,7 @@ fun DashboardScreen(
         )
     }
 }
-@Composable
-fun QuickAddCard(
-    text: String,
-    onTextChanged: (String) -> Unit,
-    isLoading: Boolean, 
-    onSendClick: () -> Unit,
-    habitualSuggestion: com.example.moneymanager.ui.viewmodel.HabitualSuggestion? = null,
-    onHabitClick: ((com.example.moneymanager.ui.viewmodel.HabitualSuggestion) -> Unit)? = null,
-    currencyCode: String = "USD"
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .offset(y = (-24).dp)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChanged,
-                    placeholder = { Text(stringResource(R.string.quick_add_placeholder), style = MaterialTheme.typography.bodyMedium, color = TextGray.copy(alpha = 0.7f)) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedContainerColor = BackgroundGray.copy(alpha = 0.5f),
-                        unfocusedContainerColor = BackgroundGray.copy(alpha = 0.5f)
-                    ),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { if(!isLoading) onSendClick() }),
-                    enabled = !isLoading
-                )
 
-                Box(contentAlignment = Alignment.Center) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .padding(4.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        IconButton(
-                            onClick = onSendClick,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .background(MediumGreen, CircleShape)
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Send, "Quick Add", tint = Color.White, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-            }
-        }
-        
-        if (habitualSuggestion != null && onHabitClick != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            AssistChip(
-                onClick = { onHabitClick(habitualSuggestion) },
-                label = {
-                    val amountString = habitualSuggestion.amount.toCurrencyString(currencyCode)
-                    val description = habitualSuggestion.description
-                    Text(
-                        stringResource(R.string.quick_add_format, description, amountString),
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFA17106)
-                    ) 
-                },
-                leadingIcon = {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFFBC02D), modifier = Modifier.size(16.dp))
-                },
-                colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFF9E6)),
-                border = BorderStroke(width = 1.dp, color = Color(0xFFFFD54F))
-            )
-        }
-    }
-}
 @Composable
 fun DashboardHeader(
     user: com.example.moneymanager.data.model.User?,

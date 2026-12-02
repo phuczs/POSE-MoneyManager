@@ -1,8 +1,10 @@
 package com.example.moneymanager.ui.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,11 +27,14 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,11 +52,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.example.moneymanager.ui.components.AddTransactionMethodSheet
 import com.example.moneymanager.ui.screens.auth.AuthScreen
+import com.example.moneymanager.ui.screens.bank.BankAccountsScreen
+import com.example.moneymanager.ui.screens.bank.BankDetailScreen
+import com.example.moneymanager.ui.screens.bank.BankSandboxScreen
+import com.example.moneymanager.ui.screens.bank.BankSyncSettingsScreen
 import com.example.moneymanager.ui.screens.budget.BudgetScreen
 import com.example.moneymanager.ui.screens.category.CategoriesScreen
 import com.example.moneymanager.ui.screens.dashboard.DashboardScreen
 import com.example.moneymanager.ui.screens.dna.FinancialDNAScreen
+import com.example.moneymanager.ui.screens.onboarding.OnboardingScreen
 import com.example.moneymanager.ui.screens.profile.ProfileScreen
 import com.example.moneymanager.ui.screens.statistics.StatisticsScreen
 import com.example.moneymanager.ui.screens.transaction.AddEditTransactionScreen
@@ -61,6 +72,7 @@ import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.ui.viewmodel.AuthViewModel
 import com.example.moneymanager.ui.screens.chat.ChatScreen
 import com.example.moneymanager.ui.viewmodel.ChatViewModel // Đảm bảo đã import ViewModel này
+import com.example.moneymanager.ui.viewmodel.TransactionViewModel
 import androidx.compose.ui.res.stringResource
 import com.example.moneymanager.R
 
@@ -69,16 +81,54 @@ import com.example.moneymanager.R
 fun MainContainer(
     navController: NavHostController,
     authViewModel: AuthViewModel = hiltViewModel(),
+    transactionViewModel: TransactionViewModel = hiltViewModel(),
     openWeeklyDigestOnStart: Boolean = false,
     onConsumeWeeklyDigestFlag: () -> Unit = {}
 ) {
     val isAuthenticated by authViewModel.isAuthenticated.collectAsState(initial = false)
+    val currentLanguage by authViewModel.currentLanguage.collectAsState()
+    val quickAddState by transactionViewModel.quickAddState.collectAsState()
+    val habitualSuggestion by transactionViewModel.habitualSuggestion.collectAsState()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    if (isAuthenticated) {
-        Scaffold(
-            bottomBar = {
+    var showAddMethodSheet by remember { mutableStateOf(false) }
+    var quickAddText by remember { mutableStateOf("") }
+    var quickAddError by remember { mutableStateOf<String?>(null) }
+    val mainSnackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(quickAddState) {
+        when (val state = quickAddState) {
+            is TransactionViewModel.QuickAddState.Success -> {
+                quickAddText = ""
+                quickAddError = null
+                showAddMethodSheet = false
+                mainSnackbarHostState.showSnackbar(state.message)
+            }
+            is TransactionViewModel.QuickAddState.Error -> {
+                quickAddError = state.message
+            }
+            is TransactionViewModel.QuickAddState.Loading -> {
+                quickAddError = null
+            }
+            else -> {}
+        }
+    }
+
+    val topLevelRoutes = remember {
+        setOf(
+            Screen.Dashboard.route,
+            Screen.Transactions.route,
+            Screen.Budgets.route,
+            Screen.Profile.route
+        )
+    }
+    val shouldShowBottomBar = isAuthenticated && currentRoute in topLevelRoutes
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(mainSnackbarHostState) },
+        bottomBar = {
+            if (shouldShowBottomBar) {
                 NavigationBar(
                     containerColor = Color.White,
                     tonalElevation = 8.dp,
@@ -116,35 +166,33 @@ fun MainContainer(
                         label = stringResource(R.string.nav_transactions)
                     )
 
-                    // 3. VIVID ADD BUTTON (Center)
-                    NavigationBarItem(
-                        selected = false, // Never "selected" in the traditional sense
-                        onClick = {
-                            navController.navigate(Screen.AddTransaction.route)
-                        },
-                        icon = {
-                            // Custom "Floating" Look
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp) // Large touch target
-                                    .shadow(8.dp, CircleShape) // Add depth
-                                    .clip(CircleShape)
-                                    .background(MediumGreen), // Vivid Emerald Background
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = stringResource(R.string.add_transaction),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(32.dp) // Large Icon
-                                )
-                            }
-                        },
-                        label = { /* No label for cleaner look */ },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = Color.Transparent // Remove selection pill
-                        )
-                    )
+                    // 3. VIVID ADD BUTTON (Center): Opens Add Method Chooser (Quick Add / Manual)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .shadow(8.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(MediumGreen)
+                                .clickable {
+                                    quickAddError = null
+                                    showAddMethodSheet = true
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = stringResource(R.string.add_transaction),
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
 
                     // 4. Budgets
                     NavBarItem(
@@ -179,22 +227,43 @@ fun MainContainer(
                     )
                 }
             }
-        ) { paddingValues ->
-            NavGraph(
-                navController = navController,
-                authViewModel = authViewModel,
-                openWeeklyDigestOnStart = openWeeklyDigestOnStart,
-                onConsumeWeeklyDigestFlag = onConsumeWeeklyDigestFlag,
-                modifier = Modifier.padding(paddingValues)
-            )
         }
-    } else {
+    ) { paddingValues ->
         NavGraph(
             navController = navController,
             authViewModel = authViewModel,
             openWeeklyDigestOnStart = openWeeklyDigestOnStart,
-            onConsumeWeeklyDigestFlag = onConsumeWeeklyDigestFlag
+            onConsumeWeeklyDigestFlag = onConsumeWeeklyDigestFlag,
+            modifier = Modifier.padding(if (shouldShowBottomBar) paddingValues else androidx.compose.foundation.layout.PaddingValues(0.dp))
         )
+
+        if (showAddMethodSheet) {
+            AddTransactionMethodSheet(
+                quickAddText = quickAddText,
+                onQuickAddTextChange = {
+                    quickAddText = it
+                    quickAddError = null
+                },
+                isQuickAddLoading = quickAddState is TransactionViewModel.QuickAddState.Loading,
+                errorMessage = quickAddError,
+                habitualSuggestion = habitualSuggestion,
+                currencyCode = if (currentLanguage == "vi") "VND" else "USD",
+                languageCode = currentLanguage,
+                onSubmitQuickAdd = {
+                    if (quickAddText.isNotBlank()) {
+                        transactionViewModel.processQuickAdd(quickAddText, currentLanguage)
+                    }
+                },
+                onExecuteHabit = { suggestion ->
+                    transactionViewModel.executeHabit(suggestion, currentLanguage)
+                },
+                onSelectManualAdd = {
+                    showAddMethodSheet = false
+                    navController.navigate(Screen.AddTransaction.route)
+                },
+                onDismiss = { showAddMethodSheet = false }
+            )
+        }
     }
 }
 
@@ -241,31 +310,71 @@ fun NavGraph(
     modifier: Modifier = Modifier
 ) {
     val isAuthenticated by authViewModel.isAuthenticated.collectAsState(initial = false)
+    val hasCompletedOnboarding by authViewModel.hasCompletedOnboarding.collectAsState(initial = authViewModel.hasCompletedOnboarding.value)
     val authState by authViewModel.authState.collectAsState()
 
-    // Handle auth state changes
-    when (authState) {
-        is AuthViewModel.AuthState.SignedOut,
-        is AuthViewModel.AuthState.AccountDeleted -> {
-            navController.navigate(Screen.Login.route) {
-                popUpTo(0) { inclusive = true }
+    // Handle auth state changes safely in LaunchedEffect
+    androidx.compose.runtime.LaunchedEffect(authState) {
+        when (authState) {
+            is AuthViewModel.AuthState.SignedOut,
+            is AuthViewModel.AuthState.AccountDeleted -> {
+                navController.navigate(Screen.Login.route) {
+                    popUpTo(0) { inclusive = true }
+                }
+                authViewModel.resetState()
             }
-            authViewModel.resetState()
+            else -> {}
         }
-        else -> {}
+    }
+
+    val startDestination = remember {
+        when {
+            !isAuthenticated -> Screen.Login.route
+            !hasCompletedOnboarding -> Screen.Onboarding.route
+            else -> Screen.Dashboard.route
+        }
+    }
+
+    // When authentication status resolves, navigate away from login if needed
+    androidx.compose.runtime.LaunchedEffect(isAuthenticated) {
+        if (isAuthenticated) {
+            val current = navController.currentDestination?.route
+            if (current == Screen.Login.route || current == null) {
+                val destination = if (!hasCompletedOnboarding) Screen.Onboarding.route else Screen.Dashboard.route
+                navController.navigate(destination) {
+                    popUpTo(Screen.Login.route) { inclusive = true }
+                }
+            }
+        }
     }
 
     NavHost(
         navController = navController,
-        startDestination = if (isAuthenticated) Screen.Dashboard.route else Screen.Login.route,
+        startDestination = startDestination,
         modifier = modifier
     ) {
         // Auth screens
         composable(Screen.Login.route) {
             AuthScreen(
                 onAuthSuccess = {
-                    navController.navigate(Screen.Dashboard.route) {
+                    val destination = if (!hasCompletedOnboarding) Screen.Onboarding.route else Screen.Dashboard.route
+                    navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                    authViewModel.resetState()
+                }
+            )
+        }
+
+        // Onboarding screen
+        composable(Screen.Onboarding.route) {
+            OnboardingScreen(
+                onComplete = {
+                    val popped = navController.popBackStack()
+                    if (!popped) {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -297,6 +406,7 @@ fun NavGraph(
                 onTransactionClick = { transactionId ->
                     navController.navigate(Screen.EditTransaction.createRoute(transactionId))
                 },
+                onNavigateToBankAccounts = { navController.navigate(Screen.BankAccounts.route) },
                 initialTab = "transactions"
             )
         }
@@ -317,6 +427,7 @@ fun NavGraph(
                 onTransactionClick = { transactionId ->
                     navController.navigate(Screen.EditTransaction.createRoute(transactionId))
                 },
+                onNavigateToBankAccounts = { navController.navigate(Screen.BankAccounts.route) },
                 initialTab = tab
             )
         }
@@ -349,7 +460,69 @@ fun NavGraph(
                     }
                 },
                 onNavigateToBudgets = { navController.navigate(Screen.Budgets.route) },
-                onNavigateToFinancialDna = { navController.navigate(Screen.FinancialDna.route) }
+                onNavigateToFinancialDna = { navController.navigate(Screen.FinancialDna.route) },
+                onNavigateToOnboarding = { navController.navigate(Screen.Onboarding.route) },
+                onNavigateToBankAccounts = { navController.navigate(Screen.BankAccounts.route) },
+                onNavigateToBankSandbox = { navController.navigate(Screen.BankSandbox.createRoute()) }
+            )
+        }
+
+        composable(Screen.BankAccounts.route) {
+            BankAccountsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDetail = { bankId ->
+                    navController.navigate(Screen.BankDetail.createRoute(bankId))
+                },
+                onNavigateToSyncSettings = {
+                    navController.navigate(Screen.BankSyncSettings.route)
+                },
+                onNavigateToSandbox = { bankId ->
+                    navController.navigate(Screen.BankSandbox.createRoute(bankId))
+                }
+            )
+        }
+
+        composable(Screen.BankSyncSettings.route) {
+            BankSyncSettingsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToSandbox = { navController.navigate(Screen.BankSandbox.createRoute()) }
+            )
+        }
+
+        composable(
+            route = Screen.BankDetail.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("bankAccountId") {
+                    type = androidx.navigation.NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val bankAccountId = backStackEntry.arguments?.getString("bankAccountId") ?: ""
+            BankDetailScreen(
+                bankAccountId = bankAccountId,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToSandbox = { id ->
+                    navController.navigate(Screen.BankSandbox.createRoute(id))
+                },
+                onNavigateToEditTransaction = { txId ->
+                    navController.navigate(Screen.EditTransaction.createRoute(txId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.BankSandbox.routeWithArgs,
+            arguments = listOf(
+                androidx.navigation.navArgument("bankAccountId") {
+                    defaultValue = ""
+                    type = androidx.navigation.NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val bankAccountId = backStackEntry.arguments?.getString("bankAccountId") ?: ""
+            BankSandboxScreen(
+                initialAccountId = bankAccountId,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

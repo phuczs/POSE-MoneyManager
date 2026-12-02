@@ -17,9 +17,8 @@ class GeminiRepository @Inject constructor(
 ) {
     companion object {
         private const val TAG = "GeminiRepository"
-        // gemini-1.5-flash was deprecated by Google in April 2025.
-        // Use gemini-2.5-flash-preview-04-17 (stable, free tier, same API)
-        private const val MODEL_NAME = "gemini-2.5-flash-preview-04-17"
+        // Standard fast model for Google AI Client SDK v1beta
+        private const val MODEL_NAME = "gemini-1.5-flash"
         private const val REQUEST_TIMEOUT_MS = 20_000L
         private const val MAX_INPUT_CHARS = 8_000
     }

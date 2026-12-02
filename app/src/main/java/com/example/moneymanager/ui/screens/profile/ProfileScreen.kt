@@ -52,12 +52,16 @@ fun ProfileScreen(
     onNavigateToLogin: () -> Unit,
     onNavigateToBudgets: () -> Unit,
     onNavigateToFinancialDna: () -> Unit = {},
+    onNavigateToOnboarding: () -> Unit = {},
+    onNavigateToBankAccounts: () -> Unit = {},
+    onNavigateToBankSandbox: () -> Unit = {},
     authViewModel: AuthViewModel = hiltViewModel(),
     securityViewModel: SecurityViewModel = hiltViewModel()
 ) {
     val authState by authViewModel.authState.collectAsStateWithLifecycle()
     val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle(initialValue = null)
     val isNotificationsEnabled by authViewModel.isNotificationsEnabled.collectAsStateWithLifecycle(initialValue = true)
+    val isDeveloperModeEnabled by authViewModel.isDeveloperModeEnabled.collectAsStateWithLifecycle()
     val isLockEnabled by securityViewModel.isLockEnabled.collectAsStateWithLifecycle()
     val lockTimeoutMinutes by securityViewModel.lockTimeoutMinutes.collectAsStateWithLifecycle()
     val isFlagSecureEnabled by securityViewModel.isFlagSecureEnabled.collectAsStateWithLifecycle()
@@ -139,6 +143,11 @@ fun ProfileScreen(
             onDeleteAccountClick = { showDeleteAccountDialog = true },
             onSignOutClick = { authViewModel.signOut() },
             onNavigateToBudgets = onNavigateToBudgets,
+            onNavigateToOnboarding = onNavigateToOnboarding,
+            onNavigateToBankAccounts = onNavigateToBankAccounts,
+            isDeveloperModeEnabled = isDeveloperModeEnabled,
+            onToggleDeveloperMode = { authViewModel.setDeveloperModeEnabled(it) },
+            onNavigateToBankSandbox = onNavigateToBankSandbox,
             onLanguageClick = { showLanguageDialog = true },
             onThemeClick = { showThemeDialog = true },
             onWidgetLayoutClick = { showWidgetDialog = true },
@@ -414,8 +423,15 @@ private fun ProfileContent(
     onThemeClick: () -> Unit,
     onWidgetLayoutClick: () -> Unit,
     onNavigateToBudgets: () -> Unit,
+    onNavigateToOnboarding: () -> Unit,
+    onNavigateToBankAccounts: () -> Unit,
+    isDeveloperModeEnabled: Boolean,
+    onToggleDeveloperMode: (Boolean) -> Unit,
+    onNavigateToBankSandbox: () -> Unit,
     onToggleNotifications: (Boolean) -> Unit
 ) {
+    val context = LocalContext.current
+    var versionTapCount by remember { mutableIntStateOf(0) }
     Column(
         modifier = Modifier.padding(horizontal = 16.dp)
     ) {
@@ -456,6 +472,13 @@ private fun ProfileContent(
         )
 
         ProfileOption(
+            icon = Icons.Default.AccountBalance,
+            title = stringResource(R.string.bank_accounts_title),
+            subtitle = stringResource(R.string.bank_accounts_subtitle_prod),
+            onClick = onNavigateToBankAccounts
+        )
+
+        ProfileOption(
             icon = Icons.Default.Star,
             title = stringResource(R.string.nav_budgets),
             subtitle = stringResource(R.string.manage_your_budgets),
@@ -481,6 +504,13 @@ private fun ProfileContent(
             title = stringResource(R.string.dashboard_layout),
             subtitle = stringResource(R.string.rearrange_widgets),
             onClick = onWidgetLayoutClick
+        )
+
+        ProfileOption(
+            icon = Icons.Default.RocketLaunch,
+            title = stringResource(R.string.onboarding_tour_title),
+            subtitle = stringResource(R.string.onboarding_tour_subtitle),
+            onClick = onNavigateToOnboarding
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -520,6 +550,27 @@ private fun ProfileContent(
             onCheckedChange = onToggleFlagSecure
         )
 
+        if (isDeveloperModeEnabled) {
+            Spacer(modifier = Modifier.height(24.dp))
+
+            SectionHeader(title = stringResource(R.string.developer_mode_section))
+
+            ProfileToggleOption(
+                icon = Icons.Default.DeveloperMode,
+                title = stringResource(R.string.developer_mode_toggle),
+                subtitle = stringResource(R.string.developer_mode_desc),
+                isChecked = true,
+                onCheckedChange = onToggleDeveloperMode
+            )
+
+            ProfileOption(
+                icon = Icons.Default.Science,
+                title = stringResource(R.string.bank_open_sandbox),
+                subtitle = stringResource(R.string.sandbox_title),
+                onClick = onNavigateToBankSandbox
+            )
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         // Danger Zone Section
@@ -539,6 +590,31 @@ private fun ProfileContent(
             subtitle = stringResource(R.string.delete_account_desc),
             onClick = onDeleteAccountClick,
             isWarning = true
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        val unlockedText = stringResource(R.string.developer_mode_unlocked_toast)
+        Text(
+            text = stringResource(R.string.developer_mode_tap_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    if (!isDeveloperModeEnabled) {
+                        versionTapCount++
+                        if (versionTapCount >= 5) {
+                            versionTapCount = 0
+                            onToggleDeveloperMode(true)
+                            android.widget.Toast
+                                .makeText(context, unlockedText, android.widget.Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    }
+                }
+                .padding(vertical = 8.dp)
         )
     }
 }

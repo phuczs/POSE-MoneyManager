@@ -51,6 +51,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/money_manager_widget_info" />
         </receiver>
+
+        <service
+            android:name=".service.BankNotificationListenerService"
+            android:exported="true"
+            android:label="@string/bank_notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

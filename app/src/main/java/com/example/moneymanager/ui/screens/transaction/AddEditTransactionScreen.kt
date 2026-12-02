@@ -24,8 +24,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +71,8 @@ fun AddEditTransactionScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val coroutineScope = rememberCoroutineScope()
+    var isSaving by remember { mutableStateOf(false) }
 
     // Currency & Language
     val currentLanguage by authViewModel.currentLanguage.collectAsState(initial = "vi")
@@ -167,7 +171,55 @@ fun AddEditTransactionScreen(
         }
     }
 
-    // --- UI Content ---
+    // --- Logic Handlers ---
+
+    val saveCurrentTransaction: () -> Unit = {
+        val amountValue = MoneyKeypadHelper.evaluateExpression(amount)
+        if (amountValue > 0 && !isSaving) {
+            isSaving = true
+            val categoryName = selectedCategory?.name?.takeIf { it.isNotBlank() } ?: "Other"
+
+            val transactionObj = Transaction(
+                id = transactionId ?: "",
+                amount = amountValue,
+                type = transactionType,
+                category = categoryName,
+                description = description.trim(),
+                date = selectedDate.time,
+                month = month,
+                year = year
+            )
+
+            coroutineScope.launch {
+                try {
+                    val result = transactionViewModel.saveTransactionSync(transactionObj, isNew = transactionId == null)
+                    if (result.isSuccess) {
+                        if (isRecurring && transactionId == null) {
+                            val nextDate = calculateNextDate(selectedDate.time, selectedFrequency)
+                            recurringViewModel.saveRecurringTransaction(
+                                title = description.trim().ifBlank { categoryName },
+                                amount = amountValue,
+                                type = transactionType,
+                                category = categoryName,
+                                frequency = selectedFrequency,
+                                startDate = selectedDate.time,
+                                nextExecutionDate = nextDate,
+                                description = description.trim()
+                            )
+                        }
+                        onNavigateBack()
+                    } else {
+                        isSaving = false
+                        val errorMsg = result.exceptionOrNull()?.message ?: "Lỗi khi lưu giao dịch"
+                        snackbarHostState.showSnackbar(errorMsg)
+                    }
+                } catch (e: Exception) {
+                    isSaving = false
+                    snackbarHostState.showSnackbar("Lỗi: ${e.message}")
+                }
+            }
+        }
+    }
 
     Scaffold(
         containerColor = BackgroundGray,
@@ -182,6 +234,28 @@ fun AddEditTransactionScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    val canSave = MoneyKeypadHelper.evaluateExpression(amount) > 0 && !isSaving
+                    TextButton(
+                        onClick = { saveCurrentTransaction() },
+                        enabled = canSave
+                    ) {
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = primaryColor
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.save),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = if (canSave) primaryColor else TextGray
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -202,10 +276,11 @@ fun AddEditTransactionScreen(
                     },
                     onDonePressed = {
                         val eval = MoneyKeypadHelper.evaluateExpression(amount)
-                        amount = if (eval > 0) {
-                            if (eval % 1.0 == 0.0) eval.toLong().toString() else eval.toString()
-                        } else ""
-                        isKeypadVisible = false
+                        if (eval > 0) {
+                            saveCurrentTransaction()
+                        } else {
+                            isKeypadVisible = false
+                        }
                     },
                     primaryColor = primaryColor,
                     currencyCode = currencyCode
@@ -367,7 +442,13 @@ fun AddEditTransactionScreen(
                         transactionViewModel.predictCategory(it, amountVal)
                     },
                     label = { Text(stringResource(R.string.description)) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focusState ->
+                            if (focusState.isFocused) {
+                                isKeypadVisible = false
+                            }
+                        },
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = primaryColor,
@@ -507,44 +588,9 @@ fun AddEditTransactionScreen(
                 }
 
                 // 7. Save Button
+                val canSaveBottom = MoneyKeypadHelper.evaluateExpression(amount) > 0 && !isSaving
                 Button(
-                    onClick = {
-                        val amountValue = MoneyKeypadHelper.evaluateExpression(amount)
-                        if (amountValue > 0) {
-                            val categoryName = selectedCategory?.name?.takeIf { it.isNotBlank() } ?: "Other"
-
-                            val transactionObj = Transaction(
-                                id = transactionId ?: "",
-                                amount = amountValue,
-                                type = transactionType,
-                                category = categoryName,
-                                description = description.trim(),
-                                date = selectedDate.time, // epoch-ms Long (domain model)
-                                month = month,
-                                year = year
-                            )
-
-                            if (transactionId == null) {
-                                transactionViewModel.addTransaction(transactionObj)
-                                if (isRecurring) {
-                                    val nextDate = calculateNextDate(selectedDate.time, selectedFrequency)
-                                    recurringViewModel.saveRecurringTransaction(
-                                        title = description.trim().ifBlank { categoryName },
-                                        amount = amountValue,
-                                        type = transactionType,
-                                        category = categoryName,
-                                        frequency = selectedFrequency,
-                                        startDate = selectedDate.time,
-                                        nextExecutionDate = nextDate,
-                                        description = description.trim()
-                                    )
-                                }
-                            } else {
-                                transactionViewModel.updateTransaction(transactionObj)
-                            }
-                            onNavigateBack()
-                        }
-                    },
+                    onClick = { saveCurrentTransaction() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
@@ -552,9 +598,9 @@ fun AddEditTransactionScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = primaryColor
                     ),
-                    enabled = MoneyKeypadHelper.evaluateExpression(amount) > 0
+                    enabled = canSaveBottom
                 ) {
-                    if (transactionsState is TransactionViewModel.TransactionsState.Loading) {
+                    if (isSaving || transactionsState is TransactionViewModel.TransactionsState.Loading) {
                         CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                     } else {
                         Text(

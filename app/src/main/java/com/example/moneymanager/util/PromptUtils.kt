@@ -1,5 +1,7 @@
 package com.example.moneymanager.util
 
+import com.example.moneymanager.domain.model.Category
+import com.example.moneymanager.domain.model.Transaction
 import com.example.moneymanager.util.toCurrencyString
 
 object PromptUtils {
@@ -338,5 +340,126 @@ object PromptUtils {
             ONLY RETURN JSON:
             """.trimIndent()
         }
+    }
+
+    /**
+     * Offline local fallback parser for Quick Add input when AI is offline, rate-limited, or times out.
+     * Extracts amount, type, description, and best matching category from natural text.
+     * Examples: "Ăn trưa 35k", "Cafe 20.5k", "Lương 15tr", "Tiền điện 500 nghìn", "Mua sắm 200000"
+     */
+    fun parseQuickAddFallback(
+        input: String,
+        availableCategories: List<Category>
+    ): Transaction? {
+        val trimmed = input.trim()
+        if (trimmed.isBlank()) return null
+
+        val regex = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*(k|nghìn|nghin|ng|tr|triệu|trieu|m|củ|cu|lít|lit|tỷ|ty|\$)?\b""")
+        val match = regex.findAll(trimmed).lastOrNull() ?: return null
+
+        val numberStr = match.groupValues[1].replace(',', '.')
+        val baseNumber = numberStr.toDoubleOrNull() ?: return null
+        val unit = match.groupValues[2].lowercase()
+
+        val multiplier = when (unit) {
+            "k", "nghìn", "nghin", "ng" -> 1_000.0
+            "m", "tr", "triệu", "trieu", "củ", "cu" -> 1_000_000.0
+            "lít", "lit" -> 100_000.0
+            "tỷ", "ty" -> 1_000_000_000.0
+            "$" -> 1.0
+            else -> {
+                if (baseNumber in 1.0..999.0) 1_000.0 else 1.0
+            }
+        }
+        val calculatedAmount = baseNumber * multiplier
+        if (calculatedAmount <= 0) return null
+
+        var desc = trimmed.removeRange(match.range).trim()
+        desc = desc.replace(Regex("""(?i)\b(hết|khoảng|tầm|hết khoảng|tổng)\b"""), "").trim()
+        if (desc.isBlank()) {
+            desc = trimmed
+        }
+
+        val lowerDesc = desc.lowercase()
+        val isIncome = lowerDesc.contains("nhận") || lowerDesc.contains("lương") ||
+                lowerDesc.contains("thưởng") || lowerDesc.contains("lãi") ||
+                lowerDesc.contains("bán") || lowerDesc.contains("thu nhập") ||
+                lowerDesc.contains("được cho") || lowerDesc.contains("salary") ||
+                lowerDesc.contains("bonus") || lowerDesc.contains("income")
+        val type = if (isIncome) "income" else "expense"
+
+        val matchedCategory = findBestCategory(lowerDesc, type, availableCategories)
+
+        val today = java.time.LocalDate.now()
+        return Transaction(
+            amount = calculatedAmount,
+            type = type,
+            category = matchedCategory,
+            description = desc.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
+            date = System.currentTimeMillis(),
+            month = today.monthValue,
+            year = today.year
+        )
+    }
+
+    private fun findBestCategory(
+        text: String,
+        type: String,
+        availableCategories: List<Category>
+    ): String {
+        val directMatch = availableCategories.firstOrNull {
+            text.contains(it.name, ignoreCase = true)
+        }
+        if (directMatch != null) return directMatch.name
+
+        val targetKeywords = when {
+            // 1. Transportation (checked before food to avoid "xăng" matching "ăn")
+            text.contains("xăng") || text.contains("grab") || text.contains("taxi") ||
+                    text.contains("bus") || text.contains("vé xe") || text.contains("vé tàu") ||
+                    text.contains("transport") || Regex("""(?i)\b(xe|đi lại)\b""").containsMatchIn(text) ->
+                listOf("transport", "xe", "di chuyển", "đi lại")
+
+            // 2. Bills & Utilities
+            text.contains("tiền điện") || text.contains("tiền nước") || text.contains("điện nước") ||
+                    text.contains("wifi") || text.contains("internet") || text.contains("bill") ||
+                    text.contains("cước") || text.contains("tiền nhà") || text.contains("tiền trọ") ||
+                    text.contains("phòng trọ") || text.contains("thuê nhà") ->
+                listOf("bill", "utilit", "hóa đơn", "sinh hoạt", "tiện ích", "nhà")
+
+            // 3. Salary & Income
+            text.contains("lương") || text.contains("salary") || text.contains("thưởng") ||
+                    text.contains("bonus") ->
+                listOf("salary", "lương", "thu nhập")
+
+            // 4. Groceries
+            text.contains("chợ") || text.contains("siêu thị") || text.contains("thực phẩm") ||
+                    text.contains("groceries") ->
+                listOf("grocer", "chợ", "siêu thị")
+
+            // 5. Food & Drinks
+            text.contains("cơm") || text.contains("phở") || text.contains("bún") ||
+                    text.contains("mì") || text.contains("uống") || text.contains("cafe") ||
+                    text.contains("cà phê") || text.contains("trà") || text.contains("bánh") ||
+                    text.contains("lunch") || text.contains("dinner") || text.contains("breakfast") ||
+                    text.contains("food") || text.contains("coffee") || text.contains("nước ngọt") ||
+                    Regex("""(?i)\b(ăn|uống)\b""").containsMatchIn(text) ->
+                listOf("food", "ăn", "uống", "coffee", "ẩm thực", "dining")
+
+            // 6. Shopping
+            text.contains("mua sắm") || text.contains("shopping") || text.contains("lazada") ||
+                    text.contains("shopee") || text.contains("tiki") ||
+                    Regex("""(?i)\b(mua|sắm|quần|áo|giày|dép)\b""").containsMatchIn(text) ->
+                listOf("shop", "mua sắm")
+
+            else -> emptyList()
+        }
+
+        for (keyword in targetKeywords) {
+            val found = availableCategories.firstOrNull { it.name.contains(keyword, ignoreCase = true) }
+            if (found != null) return found.name
+        }
+
+        val fallback = availableCategories.firstOrNull { it.type.equals(type, ignoreCase = true) }
+        return fallback?.name ?: if (type == "income") "Salary" else "General"
     }
 }

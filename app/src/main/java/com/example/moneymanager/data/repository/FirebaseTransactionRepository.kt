@@ -45,7 +45,10 @@ class FirebaseTransactionRepository @Inject constructor(
             .whereEqualTo("userId", userId)
             .orderBy("date", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    android.util.Log.w("FirebaseTxRepo", "Snapshot error: ${error.message}")
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val transactions = snapshot.documents.mapNotNull { doc ->
                         doc.data?.toTransactionDomain(doc.id)
@@ -63,7 +66,10 @@ class FirebaseTransactionRepository @Inject constructor(
             .whereEqualTo("type", type)
             .orderBy("date", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    android.util.Log.w("FirebaseTxRepo", "Snapshot error: ${error.message}")
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val transactions = snapshot.documents.mapNotNull { doc ->
                         doc.data?.toTransactionDomain(doc.id)
@@ -82,7 +88,10 @@ class FirebaseTransactionRepository @Inject constructor(
             .whereEqualTo("year", year)
             .orderBy("date", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    android.util.Log.w("FirebaseTxRepo", "Snapshot error: ${error.message}")
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val transactions = snapshot.documents.mapNotNull { doc ->
                         doc.data?.toTransactionDomain(doc.id)
@@ -106,7 +115,10 @@ class FirebaseTransactionRepository @Inject constructor(
             .whereEqualTo("year", yearMonth.year)
             .orderBy("date", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    android.util.Log.w("FirebaseTxRepo", "Snapshot error: ${error.message}")
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val transactions = snapshot.documents.mapNotNull { doc ->
                         doc.data?.toTransactionDomain(doc.id)
@@ -124,7 +136,10 @@ class FirebaseTransactionRepository @Inject constructor(
             .orderBy("date", Query.Direction.DESCENDING)
             .limit(limit.toLong())
             .addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    android.util.Log.w("FirebaseTxRepo", "Snapshot error: ${error.message}")
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val transactions = snapshot.documents.mapNotNull { doc ->
                         doc.data?.toTransactionDomain(doc.id)

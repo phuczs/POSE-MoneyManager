@@ -54,6 +54,8 @@ import com.example.moneymanager.ui.theme.MediumGreen
 import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.ui.components.SyncStatusIndicator
+import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
+import com.example.moneymanager.ui.viewmodel.BankUiState
 import com.example.moneymanager.ui.viewmodel.TransactionViewModel
 import com.example.moneymanager.ui.viewmodel.AuthViewModel
 import com.example.moneymanager.ui.viewmodel.CategoryViewModel
@@ -73,11 +75,13 @@ fun TransactionsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddTransaction: () -> Unit,
     onTransactionClick: (String) -> Unit,
+    onNavigateToBankAccounts: () -> Unit = {},
     initialTab: String = "transactions",
     authViewModel: AuthViewModel = hiltViewModel(),
     transactionViewModel: TransactionViewModel = hiltViewModel(),
     categoryViewModel: CategoryViewModel = hiltViewModel(),
-    recurringViewModel: RecurringViewModel = hiltViewModel()
+    recurringViewModel: RecurringViewModel = hiltViewModel(),
+    bankAccountViewModel: BankAccountViewModel = hiltViewModel()
 ) {
     val scope = rememberCoroutineScope()
     var selectedMainTab by remember(initialTab) { mutableStateOf(initialTab) }
@@ -89,6 +93,8 @@ fun TransactionsScreen(
     val searchQuery by transactionViewModel.searchQuery.collectAsState()
     val searchFilterState by transactionViewModel.searchFilterState.collectAsState()
     val anomalies by transactionViewModel.anomalies.collectAsStateWithLifecycle()
+    val bankUiState by bankAccountViewModel.uiState.collectAsStateWithLifecycle()
+    val pendingBankCount = (bankUiState as? BankUiState.Success)?.pendingReviewCount ?: 0
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Anomaly Detective UI state
@@ -233,6 +239,20 @@ fun TransactionsScreen(
                                 syncState = syncState,
                                 onTriggerSync = { transactionViewModel.triggerSync() }
                             )
+                            IconButton(onClick = onNavigateToBankAccounts) {
+                                BadgedBox(
+                                    badge = {
+                                        if (pendingBankCount > 0) {
+                                            Badge { Text("$pendingBankCount") }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Default.AccountBalance,
+                                        contentDescription = stringResource(R.string.bank_accounts_title)
+                                    )
+                                }
+                            }
                             IconButton(onClick = { showExportSheet = true }) {
                                 Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.export_data))
                             }
@@ -347,6 +367,54 @@ fun TransactionsScreen(
                         )
                         TextButton(onClick = { transactionViewModel.clearAdvancedFilter() }) {
                             Text(stringResource(R.string.filter_reset), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+
+                // Bank Balance Pending Review Banner
+                if (pendingBankCount > 0 && !isSelectionMode && !isSearchActive) {
+                    Surface(
+                        onClick = onNavigateToBankAccounts,
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFFFF8E1),
+                        border = BorderStroke(1.dp, Color(0xFFFFD54F)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AccountBalance,
+                                    contentDescription = null,
+                                    tint = Color(0xFFB26A00),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.bank_pending_banner, pendingBankCount),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF5D4037)
+                                    )
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.bank_pending_banner_cta),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MediumGreen
+                                )
+                            )
                         }
                     }
                 }
@@ -487,24 +555,34 @@ fun TransactionsScreen(
             onDismiss = { showExportSheet = false },
             onExport = { format, range ->
                 showExportSheet = false
-                transactionViewModel.exportTransactions(context, format, range) { uri, mimeType ->
-                    android.widget.Toast.makeText(
-                        context,
-                        "File saved to Downloads folder!",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
+                transactionViewModel.exportTransactions(
+                    context = context,
+                    format = format,
+                    range = range,
+                    onError = { errorMsg ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Xuất file thất bại: $errorMsg")
+                        }
+                    },
+                    onFileReady = { uri, mimeType ->
+                        android.widget.Toast.makeText(
+                            context,
+                            if (currentLanguage == "vi") "Đã lưu file vào thư mục Downloads!" else "File saved to Downloads folder!",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
 
-                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = mimeType
-                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = mimeType
+                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        try {
+                            context.startActivity(android.content.Intent.createChooser(intent, "Share Export File"))
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
                     }
-                    try {
-                        context.startActivity(android.content.Intent.createChooser(intent, "Share Export File"))
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-                }
+                )
             }
         )
     }

@@ -217,34 +217,47 @@ class TransactionViewModel @Inject constructor(
                 val categories = withTimeoutOrNull(2000) {
                     getAllCategoriesUseCase().first()
                 } ?: emptyList()
+
+                // Try AI parsing first with a safe timeout
                 val categoryNames = categories.joinToString(", ") { it.name }
                 val prompt = PromptUtils.getQuickAddPrompt(input, categoryNames)
 
-                val result = aiServiceRepository.queryAi(prompt, jsonMode = true)
-                result.fold(
-                    onSuccess = { responseText ->
-                        val transaction = parseAndSaveTransaction(responseText, input, categories)
-                        if (transaction != null) {
-                            val msg = if (isVi)
-                                "Đã thêm: ${transaction.description} (${transaction.amount.toCurrencyString()})"
-                            else
-                                "Added: ${transaction.description} (${transaction.amount.toCurrencyString()})"
-                            _quickAddState.value = QuickAddState.Success(msg)
-                            delay(3000)
-                            _quickAddState.value = QuickAddState.Idle
-                        } else {
-                            val errMsg = if (isVi)
-                                "Không hiểu câu lệnh. Hãy thử: 'Ăn trưa 30k'"
-                            else
-                                "Could not understand. Try: 'Lunch 5'"
-                            _quickAddState.value = QuickAddState.Error(errMsg)
-                        }
-                    },
-                    onFailure = {
-                        val errMsg = if (isVi) "Lỗi kết nối AI: ${it.message}" else "AI connection error: ${it.message}"
-                        _quickAddState.value = QuickAddState.Error(errMsg)
+                var transaction: Transaction? = null
+                try {
+                    val result = withTimeoutOrNull(4000) {
+                        aiServiceRepository.queryAi(prompt, jsonMode = true)
                     }
-                )
+                    if (result != null && result.isSuccess) {
+                        transaction = parseAndSaveTransaction(result.getOrThrow(), input, categories)
+                    }
+                } catch (e: Exception) {
+                    Log.w("TransactionViewModel", "AI QuickAdd failed, falling back to local regex: ${e.message}")
+                }
+
+                // If AI didn't produce a transaction (network error, timeout, 404, or parsing failed), use local fallback
+                if (transaction == null) {
+                    val localTx = PromptUtils.parseQuickAddFallback(input, categories)
+                    if (localTx != null) {
+                        addTransaction(localTx)
+                        transaction = localTx
+                    }
+                }
+
+                if (transaction != null) {
+                    val msg = if (isVi)
+                        "Đã thêm: ${transaction.description} (${transaction.amount.toCurrencyString()})"
+                    else
+                        "Added: ${transaction.description} (${transaction.amount.toCurrencyString()})"
+                    _quickAddState.value = QuickAddState.Success(msg)
+                    delay(3000)
+                    _quickAddState.value = QuickAddState.Idle
+                } else {
+                    val errMsg = if (isVi)
+                        "Không hiểu câu lệnh. Hãy thử: 'Ăn trưa 30k' hoặc 'Cafe 20k'"
+                    else
+                        "Could not understand. Try: 'Lunch 5' or 'Coffee 30k'"
+                    _quickAddState.value = QuickAddState.Error(errMsg)
+                }
             } catch (e: Exception) {
                 val errMsg = if (isVi) "Lỗi: ${e.message}" else "Error: ${e.message}"
                 _quickAddState.value = QuickAddState.Error(errMsg)
@@ -495,6 +508,20 @@ class TransactionViewModel @Inject constructor(
 
     // --- CRUD Operations ---
 
+    suspend fun saveTransactionSync(transaction: Transaction, isNew: Boolean): Result<Transaction> {
+        val result = if (isNew) {
+            addTransactionUseCase(transaction)
+        } else {
+            updateTransactionUseCase(transaction)
+        }
+        if (result.isSuccess) {
+            loadAllTransactions()
+        } else {
+            _transactionsState.value = TransactionsState.Error(result.exceptionOrNull()?.message ?: "Failed to save transaction")
+        }
+        return result
+    }
+
     fun addTransaction(transaction: Transaction) {
         viewModelScope.launch {
             _transactionsState.value = TransactionsState.Loading
@@ -554,63 +581,73 @@ class TransactionViewModel @Inject constructor(
         context: android.content.Context,
         format: com.example.moneymanager.ui.components.ExportFormat,
         range: com.example.moneymanager.ui.components.ExportRange,
+        onError: (String) -> Unit = {},
         onFileReady: (android.net.Uri, String) -> Unit
     ) {
         viewModelScope.launch {
-            val allList = when (val state = _transactionsState.value) {
-                is TransactionsState.Success -> state.transactions
-                else -> _cachedTransactions
-            }
-
-            val cal = java.util.Calendar.getInstance()
-            val now = System.currentTimeMillis()
-
-            val filteredList = when (range) {
-                com.example.moneymanager.ui.components.ExportRange.THIS_MONTH -> {
-                    cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    cal.set(java.util.Calendar.MINUTE, 0)
-                    val startOfMonth = cal.timeInMillis
-                    allList.filter { it.date >= startOfMonth }
+            try {
+                val allList = when (val state = _transactionsState.value) {
+                    is TransactionsState.Success -> state.transactions
+                    else -> _cachedTransactions
                 }
-                com.example.moneymanager.ui.components.ExportRange.LAST_MONTH -> {
-                    cal.add(java.util.Calendar.MONTH, -1)
-                    cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    cal.set(java.util.Calendar.MINUTE, 0)
-                    val startOfLastMonth = cal.timeInMillis
 
-                    cal.add(java.util.Calendar.MONTH, 1)
-                    cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                    val endOfLastMonth = cal.timeInMillis
-                    allList.filter { it.date in startOfLastMonth until endOfLastMonth }
+                val cal = java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, 0)
+                    set(java.util.Calendar.MINUTE, 0)
+                    set(java.util.Calendar.SECOND, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
                 }
-                com.example.moneymanager.ui.components.ExportRange.THIS_YEAR -> {
-                    cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
-                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    cal.set(java.util.Calendar.MINUTE, 0)
-                    val startOfYear = cal.timeInMillis
-                    allList.filter { it.date >= startOfYear }
+
+                val filteredList = when (range) {
+                    com.example.moneymanager.ui.components.ExportRange.THIS_MONTH -> {
+                        cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+                        val startOfMonth = cal.timeInMillis
+                        allList.filter { it.date >= startOfMonth }
+                    }
+                    com.example.moneymanager.ui.components.ExportRange.LAST_MONTH -> {
+                        cal.add(java.util.Calendar.MONTH, -1)
+                        cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+                        val startOfLastMonth = cal.timeInMillis
+
+                        cal.add(java.util.Calendar.MONTH, 1)
+                        cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+                        val endOfLastMonth = cal.timeInMillis
+                        allList.filter { it.date in startOfLastMonth until endOfLastMonth }
+                    }
+                    com.example.moneymanager.ui.components.ExportRange.THIS_YEAR -> {
+                        cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
+                        val startOfYear = cal.timeInMillis
+                        allList.filter { it.date >= startOfYear }
+                    }
+                    com.example.moneymanager.ui.components.ExportRange.ALL_TIME -> allList
                 }
-                com.example.moneymanager.ui.components.ExportRange.ALL_TIME -> allList
-            }
 
-            val timeStamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
+                val timeStamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
 
-            val result = if (format == com.example.moneymanager.ui.components.ExportFormat.CSV) {
-                exportTransactionsUseCase.toCsv(filteredList, "MoneyManager_Report_$timeStamp.csv")
-            } else {
-                exportTransactionsUseCase.toPdf(filteredList, "Financial Report ($range)", "MoneyManager_Report_$timeStamp.pdf")
-            }
+                val result = if (format == com.example.moneymanager.ui.components.ExportFormat.CSV) {
+                    exportTransactionsUseCase.toCsv(filteredList, "MoneyManager_Report_$timeStamp.csv")
+                } else {
+                    exportTransactionsUseCase.toPdf(filteredList, "Financial Report ($range)", "MoneyManager_Report_$timeStamp.pdf")
+                }
 
-            result.onSuccess { file ->
-                val uri = androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.provider",
-                    file
+                result.fold(
+                    onSuccess = { file ->
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.provider",
+                            file
+                        )
+                        val mimeType = if (format == com.example.moneymanager.ui.components.ExportFormat.CSV) "text/csv" else "application/pdf"
+                        onFileReady(uri, mimeType)
+                    },
+                    onFailure = { error ->
+                        Log.e("TransactionViewModel", "Export failed", error)
+                        onError(error.message ?: "Export failed")
+                    }
                 )
-                val mimeType = if (format == com.example.moneymanager.ui.components.ExportFormat.CSV) "text/csv" else "application/pdf"
-                onFileReady(uri, mimeType)
+            } catch (e: Exception) {
+                Log.e("TransactionViewModel", "Export exception", e)
+                onError(e.message ?: "Export failed")
             }
         }
     }

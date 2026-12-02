@@ -39,11 +39,17 @@ class AuthViewModel @Inject constructor(
     val currentLanguage = settingsRepository.currentLanguage
     val accentColorHex = settingsRepository.accentColorHex
     val dashboardWidgetsOrder = settingsRepository.dashboardWidgetsOrder
+    val hasCompletedOnboarding = settingsRepository.hasCompletedOnboarding
+    val selectedCurrency = settingsRepository.selectedCurrency
+    val isDeveloperModeEnabled = settingsRepository.isDeveloperModeEnabled
 
     fun toggleNotifications(enabled: Boolean) = settingsRepository.setNotificationsEnabled(enabled)
     fun setAppLanguage(code: String) = settingsRepository.setLanguage(code)
     fun setAccentColorHex(hex: String) = settingsRepository.setAccentColorHex(hex)
     fun setDashboardWidgetsOrder(order: List<String>) = settingsRepository.setDashboardWidgetsOrder(order)
+    fun setOnboardingCompleted(completed: Boolean = true) = settingsRepository.setOnboardingCompleted(completed)
+    fun setCurrency(currencyCode: String) = settingsRepository.setCurrency(currencyCode)
+    fun setDeveloperModeEnabled(enabled: Boolean) = settingsRepository.setDeveloperModeEnabled(enabled)
 
     // ─── Auth Operations ──────────────────────────────────────────────────────
 
@@ -51,7 +57,10 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _authState.value = AuthState.Loading
             _authState.value = signInUseCase(email, password).fold(
-                onSuccess = { AuthState.Success(it) },
+                onSuccess = {
+                    settingsRepository.checkUserOnboarding(it.id)
+                    AuthState.Success(it)
+                },
                 onFailure = { AuthState.Error(it.message ?: "Authentication failed") }
             )
         }
@@ -61,7 +70,10 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _authState.value = AuthState.Loading
             _authState.value = signUpUseCase(email, password).fold(
-                onSuccess = { AuthState.Success(it) },
+                onSuccess = {
+                    settingsRepository.checkUserOnboarding(it.id)
+                    AuthState.Success(it)
+                },
                 onFailure = { AuthState.Error(it.message ?: "Registration failed") }
             )
         }
@@ -80,9 +92,16 @@ class AuthViewModel @Inject constructor(
     fun signOut() {
         viewModelScope.launch {
             _authState.value = AuthState.Loading
-            googleSignInClient.signOut()
+            try {
+                googleSignInClient.signOut()
+            } catch (e: Exception) {
+                // Ignore Google Sign-In signout failures
+            }
             _authState.value = signOutUseCase().fold(
-                onSuccess = { AuthState.SignedOut },
+                onSuccess = {
+                    settingsRepository.checkUserOnboarding("")
+                    AuthState.SignedOut
+                },
                 onFailure = { AuthState.Error(it.message ?: "Sign out failed") }
             )
         }
@@ -96,7 +115,10 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _authState.value = AuthState.Loading
             _authState.value = authRepository.signInWithGoogle(idToken).fold(
-                onSuccess = { AuthState.Success(it) },
+                onSuccess = {
+                    settingsRepository.checkUserOnboarding(it.id)
+                    AuthState.Success(it)
+                },
                 onFailure = { AuthState.Error(it.message ?: "Google sign-in failed") }
             )
         }
