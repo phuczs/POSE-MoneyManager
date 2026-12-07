@@ -26,6 +26,7 @@ sealed class Screen(val route: String) {
     object Chat : Screen("chat_screen")
     object RecurringTransactions : Screen("recurring_transactions_screen")
     object FinancialDna : Screen("financial_dna_screen")
+    object Notifications : Screen("notifications_screen")
     object BankAccounts : Screen("bank_accounts_screen")
     object BankDetail : Screen("bank_detail_screen/{bankAccountId}") {
         fun createRoute(bankAccountId: String): String = "bank_detail_screen/$bankAccountId"

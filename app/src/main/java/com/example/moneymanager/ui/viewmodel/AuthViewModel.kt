@@ -12,8 +12,11 @@ import com.example.moneymanager.domain.repository.AuthRepository
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -31,8 +34,40 @@ class AuthViewModel @Inject constructor(
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
-    val currentUser = getCurrentUserUseCase()
-    val isAuthenticated = getCurrentUserUseCase.isAuthenticated
+    val currentUser: StateFlow<User?> = getCurrentUserUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = getCurrentUserUseCase.currentUserSnapshot
+        )
+    val isAuthenticated: StateFlow<Boolean> = currentUser
+        .map { it != null }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = getCurrentUserUseCase.currentUserSnapshot != null
+        )
+
+    init {
+        val initialUser = getCurrentUserUseCase.currentUserSnapshot
+        if (initialUser != null) {
+            settingsRepository.checkUserOnboarding(initialUser.id)
+        }
+        viewModelScope.launch {
+            var lastSyncedUid: String? = null
+            currentUser.collect { user ->
+                if (user != null) {
+                    settingsRepository.checkUserOnboarding(user.id)
+                    if (lastSyncedUid != user.id) {
+                        lastSyncedUid = user.id
+                        settingsRepository.syncFromRemote(user.id)
+                    }
+                } else {
+                    lastSyncedUid = null
+                }
+            }
+        }
+    }
 
     // ─── Settings Delegation ──────────────────────────────────────────────────
     val isNotificationsEnabled = settingsRepository.isNotificationsEnabled
@@ -42,6 +77,8 @@ class AuthViewModel @Inject constructor(
     val hasCompletedOnboarding = settingsRepository.hasCompletedOnboarding
     val selectedCurrency = settingsRepository.selectedCurrency
     val isDeveloperModeEnabled = settingsRepository.isDeveloperModeEnabled
+    val ollamaBaseUrl = settingsRepository.ollamaBaseUrl
+    val themeMode = settingsRepository.themeMode
 
     fun toggleNotifications(enabled: Boolean) = settingsRepository.setNotificationsEnabled(enabled)
     fun setAppLanguage(code: String) = settingsRepository.setLanguage(code)
@@ -50,6 +87,8 @@ class AuthViewModel @Inject constructor(
     fun setOnboardingCompleted(completed: Boolean = true) = settingsRepository.setOnboardingCompleted(completed)
     fun setCurrency(currencyCode: String) = settingsRepository.setCurrency(currencyCode)
     fun setDeveloperModeEnabled(enabled: Boolean) = settingsRepository.setDeveloperModeEnabled(enabled)
+    fun setOllamaBaseUrl(url: String) = settingsRepository.setOllamaBaseUrl(url)
+    fun setThemeMode(mode: com.example.moneymanager.domain.model.AppThemeMode) = settingsRepository.setThemeMode(mode)
 
     // ─── Auth Operations ──────────────────────────────────────────────────────
 
@@ -59,6 +98,7 @@ class AuthViewModel @Inject constructor(
             _authState.value = signInUseCase(email, password).fold(
                 onSuccess = {
                     settingsRepository.checkUserOnboarding(it.id)
+                    settingsRepository.syncFromRemote(it.id)
                     AuthState.Success(it)
                 },
                 onFailure = { AuthState.Error(it.message ?: "Authentication failed") }
@@ -72,6 +112,7 @@ class AuthViewModel @Inject constructor(
             _authState.value = signUpUseCase(email, password).fold(
                 onSuccess = {
                     settingsRepository.checkUserOnboarding(it.id)
+                    settingsRepository.syncFromRemote(it.id)
                     AuthState.Success(it)
                 },
                 onFailure = { AuthState.Error(it.message ?: "Registration failed") }
@@ -117,6 +158,7 @@ class AuthViewModel @Inject constructor(
             _authState.value = authRepository.signInWithGoogle(idToken).fold(
                 onSuccess = {
                     settingsRepository.checkUserOnboarding(it.id)
+                    settingsRepository.syncFromRemote(it.id)
                     AuthState.Success(it)
                 },
                 onFailure = { AuthState.Error(it.message ?: "Google sign-in failed") }

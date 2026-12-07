@@ -567,4 +567,50 @@
     <string name="add_method_quick_desc">Type naturally like \'Lunch 45k\' or \'Salary 15M\'</string>
     <string name="add_method_manual_title">Full Manual Form</string>
     <string name="add_method_manual_desc">Pick amount, category, date, and detailed notes</string>
+
+    <!-- Ollama AI Endpoint (Developer Options) -->
+    <string name="ollama_endpoint_title">Ollama AI Server URL</string>
+    <string name="ollama_endpoint_dialog_desc">Enter your Cloudflare Tunnel HTTPS URL or local emulator address for Ollama AI.</string>
+    <string name="ollama_endpoint_label">Server Base URL</string>
+    <string name="ollama_endpoint_reset">Use Default</string>
+    <string name="ollama_endpoint_emulator">Emulator (10.0.2.2)</string>
+    <string name="ollama_endpoint_saved">Ollama server URL updated</string>
+
+    <!-- Appearance / Dark & Light Theme -->
+    <string name="appearance_mode_title">Appearance</string>
+    <string name="appearance_mode_dialog_title">Choose App Theme</string>
+    <string name="appearance_mode_system">Follow System</string>
+    <string name="appearance_mode_light">Light Mode</string>
+    <string name="appearance_mode_dark">Dark Mode</string>
+
+    <!-- Notification Center -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_clear_all">Clear all</string>
+    <string name="notifications_clear_confirm">Remove all saved notifications from history?</string>
+    <string name="notifications_empty_title">No notifications yet</string>
+    <string name="notifications_empty_desc">Budget alerts, bank balance changes, recurring updates, and AI tips will appear here.</string>
+    <string name="notifications_filter_all">All</string>
+    <string name="notifications_filter_budget">Budgets</string>
+    <string name="notifications_filter_bank">Banking</string>
+    <string name="notifications_filter_recurring">Recurring</string>
+    <string name="notifications_filter_ai">AI Coach</string>
+
+    <!-- Interactive Home Screen Widget & Quick Overlay -->
+    <string name="widget_period_month">This month</string>
+    <string name="widget_period_today">Today</string>
+    <string name="widget_today_expense">Today: %1$s</string>
+    <string name="widget_quick_input_hint">Quick type (e.g. Lunch $12)…</string>
+    <string name="widget_undo">Undo</string>
+    <string name="widget_added_feedback">Added: %1$s (-%2$s)</string>
+    <string name="widget_undone_feedback">Undid last entry</string>
+    <string name="widget_login_required">Sign in on the app first</string>
+    <string name="widget_toggle_privacy_desc">Show or hide balance</string>
+    <string name="widget_refresh_desc">Refresh widget</string>
+    <string name="widget_overlay_title">Quick Add Transaction</string>
+    <string name="widget_overlay_tab_smart">Smart Type</string>
+    <string name="widget_overlay_tab_manual">Amount &amp; Category</string>
+    <string name="widget_overlay_smart_hint">e.g. Lunch 45k, Coffee $5, Salary 15M…</string>
+    <string name="widget_overlay_save">Save Now</string>
+    <string name="widget_overlay_open_full">Full Form</string>
 </resources>

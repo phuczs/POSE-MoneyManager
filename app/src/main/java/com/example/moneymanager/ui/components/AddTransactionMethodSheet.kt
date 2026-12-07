@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -51,10 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.moneymanager.R
-import com.example.moneymanager.ui.theme.BackgroundGray
-import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.HabitualSuggestion
 import com.example.moneymanager.util.toCurrencyString
 
@@ -79,11 +79,15 @@ fun AddTransactionMethodSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
+        val isDark = MoneyTheme.colors.isDark
+        val primary = MaterialTheme.colorScheme.primary
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -92,23 +96,23 @@ fun AddTransactionMethodSheet(
                 text = stringResource(R.string.add_method_chooser_title),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             )
             Text(
                 text = stringResource(R.string.add_method_chooser_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             // Option 1: Quick Add (AI / Natural Language)
             Surface(
                 onClick = { expandQuickAdd = !expandQuickAdd },
                 shape = RoundedCornerShape(18.dp),
-                color = if (expandQuickAdd) MediumGreen.copy(alpha = 0.06f) else Color(0xFFF8F9FA),
+                color = if (expandQuickAdd) primary.copy(alpha = 0.08f) else MoneyTheme.colors.subtleSurface,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (expandQuickAdd) MediumGreen.copy(alpha = 0.45f) else Color(0xFFE9ECEF)
+                    color = if (expandQuickAdd) primary.copy(alpha = 0.45f) else MoneyTheme.colors.subtleBorder
                 )
             ) {
                 Column(
@@ -125,13 +129,13 @@ fun AddTransactionMethodSheet(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MediumGreen.copy(alpha = 0.14f)),
+                                .background(primary.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = null,
-                                tint = MediumGreen,
+                                tint = primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -141,13 +145,13 @@ fun AddTransactionMethodSheet(
                                 text = stringResource(R.string.add_method_quick_title),
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                             Text(
                                 text = stringResource(R.string.add_method_quick_desc),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -165,7 +169,7 @@ fun AddTransactionMethodSheet(
                                         Text(
                                             text = stringResource(R.string.quick_add_placeholder),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = TextGray.copy(alpha = 0.75f)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                                         )
                                     },
                                     modifier = Modifier
@@ -173,10 +177,10 @@ fun AddTransactionMethodSheet(
                                         .padding(end = 8.dp),
                                     shape = RoundedCornerShape(12.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = MediumGreen.copy(alpha = 0.5f),
-                                        unfocusedBorderColor = Color(0xFFE0E0E0),
-                                        focusedContainerColor = Color.White,
-                                        unfocusedContainerColor = Color.White
+                                        focusedBorderColor = primary.copy(alpha = 0.6f),
+                                        unfocusedBorderColor = MoneyTheme.colors.subtleBorder,
+                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
                                     ),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -192,7 +196,7 @@ fun AddTransactionMethodSheet(
                                             modifier = Modifier
                                                 .size(26.dp)
                                                 .padding(2.dp),
-                                            color = MediumGreen,
+                                            color = primary,
                                             strokeWidth = 2.dp
                                         )
                                     } else {
@@ -200,12 +204,12 @@ fun AddTransactionMethodSheet(
                                             onClick = onSubmitQuickAdd,
                                             modifier = Modifier
                                                 .size(48.dp)
-                                                .background(MediumGreen, CircleShape)
+                                                .background(primary, CircleShape)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                                 contentDescription = "Quick Add",
-                                                tint = Color.White,
+                                                tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -217,7 +221,7 @@ fun AddTransactionMethodSheet(
                                 Text(
                                     text = errorMessage,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = com.example.moneymanager.ui.theme.Error
+                                    color = MaterialTheme.colorScheme.error
                                 )
                             }
 
@@ -233,21 +237,21 @@ fun AddTransactionMethodSheet(
                                                 amountString
                                             ),
                                             fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFFA17106)
+                                            color = MoneyTheme.colors.warningColor
                                         )
                                     },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Default.AutoAwesome,
                                             contentDescription = null,
-                                            tint = Color(0xFFFBC02D),
+                                            tint = MoneyTheme.colors.warningColor,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     },
                                     colors = AssistChipDefaults.assistChipColors(
-                                        containerColor = Color(0xFFFFF9E6)
+                                        containerColor = MoneyTheme.colors.warningContainer
                                     ),
-                                    border = BorderStroke(1.dp, Color(0xFFFFD54F))
+                                    border = BorderStroke(1.dp, if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F))
                                 )
                             } else {
                                 val samplePrompts = remember(languageCode) {
@@ -266,7 +270,7 @@ fun AddTransactionMethodSheet(
                                             onClick = { onQuickAddTextChange(sample) },
                                             label = { Text(sample, style = MaterialTheme.typography.labelSmall) },
                                             colors = AssistChipDefaults.assistChipColors(
-                                                containerColor = BackgroundGray.copy(alpha = 0.65f)
+                                                containerColor = MoneyTheme.colors.neutralChipBg
                                             )
                                         )
                                     }
@@ -281,8 +285,8 @@ fun AddTransactionMethodSheet(
             Surface(
                 onClick = onSelectManualAdd,
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFFF8F9FA),
-                border = BorderStroke(1.dp, Color(0xFFE9ECEF))
+                color = MoneyTheme.colors.subtleSurface,
+                border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
             ) {
                 Row(
                     modifier = Modifier
@@ -294,13 +298,13 @@ fun AddTransactionMethodSheet(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFE3F2FD)),
+                            .background(MoneyTheme.colors.infoContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.EditNote,
                             contentDescription = null,
-                            tint = Color(0xFF1565C0),
+                            tint = MoneyTheme.colors.infoContent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -310,19 +314,19 @@ fun AddTransactionMethodSheet(
                             text = stringResource(R.string.add_method_manual_title),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         )
                         Text(
                             text = stringResource(R.string.add_method_manual_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = TextGray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

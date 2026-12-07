@@ -30,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.moneymanager.R
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.ui.viewmodel.OnboardingViewModel
 import kotlinx.coroutines.launch
 
@@ -55,7 +53,7 @@ fun OnboardingScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -77,7 +75,7 @@ fun OnboardingScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
-                            tint = TextGray
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
@@ -99,7 +97,7 @@ fun OnboardingScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.onboarding_skip),
-                            color = TextGray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
@@ -173,12 +171,18 @@ fun OnboardingScreen(
             }
         }
     ) { paddingValues ->
-        HorizontalPager(
-            state = pagerState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-        ) { page ->
+                .padding(paddingValues),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxSize()
+            ) { page ->
             when (page) {
                 0 -> OnboardingWelcomePage()
                 1 -> OnboardingSmartFeaturesPage()
@@ -190,6 +194,7 @@ fun OnboardingScreen(
                     onCurrencyChange = { viewModel.setCurrency(it) },
                     onStartClick = { finishOnboarding() }
                 )
+            }
             }
         }
     }

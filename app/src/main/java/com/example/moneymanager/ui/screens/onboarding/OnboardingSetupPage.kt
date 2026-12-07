@@ -21,12 +21,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 
 @Composable
 fun OnboardingSetupPage(
@@ -68,7 +68,7 @@ fun OnboardingSetupPage(
             text = stringResource(R.string.onboarding_setup_title),
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onBackground
             ),
             textAlign = TextAlign.Center
         )
@@ -78,7 +78,7 @@ fun OnboardingSetupPage(
         Text(
             text = stringResource(R.string.onboarding_setup_desc),
             style = MaterialTheme.typography.bodyMedium.copy(
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             ),
             textAlign = TextAlign.Center
         )
@@ -89,7 +89,7 @@ fun OnboardingSetupPage(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
@@ -100,7 +100,7 @@ fun OnboardingSetupPage(
                     text = stringResource(R.string.onboarding_select_language),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 )
 
@@ -132,7 +132,7 @@ fun OnboardingSetupPage(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
@@ -143,7 +143,7 @@ fun OnboardingSetupPage(
                     text = stringResource(R.string.onboarding_select_currency),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 )
 
@@ -183,7 +183,7 @@ fun OnboardingSetupPage(
             onClick = onStartClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .defaultMinSize(minHeight = 54.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MediumGreen,
@@ -203,7 +203,7 @@ fun OnboardingSetupPage(
         Text(
             text = stringResource(R.string.onboarding_can_change_later),
             style = MaterialTheme.typography.bodySmall.copy(
-                color = TextGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             ),
             textAlign = TextAlign.Center
@@ -219,8 +219,8 @@ private fun SelectableOptionBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = if (isSelected) MediumGreen else Color(0xFFE0E0E0)
-    val bgColor = if (isSelected) MediumGreen.copy(alpha = 0.08f) else Color(0xFFFAFAFA)
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    val bgColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MoneyTheme.colors.subtleSurface
 
     Box(
         modifier = modifier
@@ -243,16 +243,20 @@ private fun SelectableOptionBox(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    color = if (isSelected) MediumGreen else TextPrimary
-                )
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
-                    color = TextGray
-                )
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             if (isSelected) {
                 Spacer(modifier = Modifier.height(4.dp))

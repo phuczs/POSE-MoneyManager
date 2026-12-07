@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
 import com.example.moneymanager.R
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,10 +45,8 @@ import com.example.moneymanager.ui.screens.statistics.components.MonthEndProject
 import com.example.moneymanager.ui.screens.statistics.components.PeriodComparisonCard
 import androidx.compose.material3.TabRowDefaults.SecondaryIndicator
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.CategoryViewModel
 import com.example.moneymanager.ui.viewmodel.TransactionViewModel
 import java.text.NumberFormat
@@ -83,7 +82,7 @@ fun StatisticsScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.statistics), fontWeight = FontWeight.Bold) },
@@ -93,7 +92,7 @@ fun StatisticsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = BackgroundGray
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -112,12 +111,18 @@ fun StatisticsScreen(
                 cashflowAnalyticsUseCase(allTransactions, selectedPeriod)
             }
 
-            LazyColumn(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(bottom = 24.dp)
+                contentAlignment = Alignment.TopCenter
             ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 800.dp)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
                 // Top Tab Selector (Breakdown vs Cashflow)
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -193,7 +198,7 @@ fun StatisticsScreen(
                                 text = stringResource(R.string.details),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
                             )
                         }
@@ -257,6 +262,7 @@ fun StatisticsScreen(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -270,7 +276,7 @@ fun TypeSelector(selected: String, onSelect: (String) -> Unit) {
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White),
+            .background(MaterialTheme.colorScheme.surface),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val types = listOf(
@@ -285,7 +291,7 @@ fun TypeSelector(selected: String, onSelect: (String) -> Unit) {
                     .padding(4.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected == key)
-                        if(key == "income") Color(0xFF4CAF50) else Color(0xFFF44336)
+                        if(key == "income") MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
                     else Color.Transparent)
                     .clickable { onSelect(key) },
                 contentAlignment = Alignment.Center
@@ -293,7 +299,7 @@ fun TypeSelector(selected: String, onSelect: (String) -> Unit) {
                 Text(
                     text = label,
                     fontWeight = FontWeight.Bold,
-                    color = if (selected == key) Color.White else TextGray
+                    color = if (selected == key) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -327,7 +333,7 @@ fun PeriodSelector(selected: String, onSelect: (String) -> Unit) {
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSelected) Color.White else TextGray
+                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -347,7 +353,7 @@ fun DonutChartSection(transactions: List<Transaction>, type: String, currencyCod
             .fillMaxWidth()
             .padding(16.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
@@ -355,7 +361,7 @@ fun DonutChartSection(transactions: List<Transaction>, type: String, currencyCod
             Text(
                 text = stringResource(R.string.total_type_format, if (type == "income") stringResource(R.string.income) else stringResource(R.string.expense)),
                 style = MaterialTheme.typography.labelMedium,
-                color = TextGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
@@ -363,7 +369,8 @@ fun DonutChartSection(transactions: List<Transaction>, type: String, currencyCod
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Chart on the Left
                 Box(
@@ -373,20 +380,26 @@ fun DonutChartSection(transactions: List<Transaction>, type: String, currencyCod
                     AnimatedDonutChart(
                         data = categoryData,
                         total = totalAmount,
-                        modifier = Modifier.size(130.dp)
+                        modifier = Modifier
+                            .widthIn(max = 130.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
                     )
-                    // Inner Text with custom compact formatter
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Inner Text with constrained width inside the ring
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    ) {
                         Text(
                             text = totalAmount.toCurrencyString(currencyCode),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.width(20.dp))
 
                 // Legend on the Right
                 Column(
@@ -402,18 +415,19 @@ fun DonutChartSection(transactions: List<Transaction>, type: String, currencyCod
                                     .background(getChartColor(index))
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = category,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = TextPrimary,
-                                    maxLines = 1
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${(amount / totalAmount * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -439,7 +453,7 @@ fun AnimatedDonutChart(
 
     Canvas(modifier = modifier) {
         var startAngle = -90f
-        val strokeWidth = 35f
+        val strokeWidth = 13.dp.toPx()
         val radius = size.minDimension / 2 - strokeWidth / 2
         val center = Offset(size.width / 2, size.height / 2)
 
@@ -468,7 +482,7 @@ fun TrendChartSection(allTransactions: List<Transaction>, period: String, type: 
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
@@ -480,7 +494,7 @@ fun TrendChartSection(allTransactions: List<Transaction>, period: String, type: 
                 }),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -489,7 +503,7 @@ fun TrendChartSection(allTransactions: List<Transaction>, period: String, type: 
             if (chartData.isNotEmpty() && chartData.any { it.second > 0 }) {
                 CustomBarChart(
                     data = chartData,
-                    color = if(type == "income") Color(0xFF4CAF50) else Color(0xFFF44336),
+                    color = if(type == "income") MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor,
                     modifier = Modifier.fillMaxWidth().height(180.dp)
                 )
             } else {
@@ -497,7 +511,7 @@ fun TrendChartSection(allTransactions: List<Transaction>, period: String, type: 
                     modifier = Modifier.fillMaxWidth().height(150.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(stringResource(R.string.no_data_trends), color = TextGray, fontSize = 12.sp)
+                    Text(stringResource(R.string.no_data_trends), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
         }
@@ -513,36 +527,45 @@ fun CustomBarChart(
     val maxValue = data.maxOfOrNull { it.second } ?: 1.0
 
     Canvas(modifier = modifier) {
-        val barWidth = size.width / (data.size * 1.5f)
+        val barWidth = size.width / (data.size * 1.5f).coerceAtLeast(1f)
         val space = (size.width - (barWidth * data.size)) / (data.size + 1)
         val height = size.height
+        val labelSpace = maxOf(22.dp.toPx(), 14.sp.toPx())
+        val cornerPx = 4.dp.toPx()
+        val minSlotPx = 24.dp.toPx()
+        val slotWidth = barWidth + space
+        val labelStep = if (slotWidth > 0f && slotWidth < minSlotPx) {
+            (minSlotPx / slotWidth).toInt().coerceAtLeast(1)
+        } else 1
 
         data.forEachIndexed { index, (label, value) ->
-            val barHeight = (value / maxValue * (height - 40f)).toFloat().coerceAtLeast(4f)
+            val barHeight = (value / maxValue * (height - labelSpace)).toFloat().coerceAtLeast(2.dp.toPx())
             val x = space + (index * (barWidth + space))
-            val y = height - barHeight - 40f // Leave space for text
+            val y = height - barHeight - labelSpace // Leave space for scaled text
 
             // Draw Bar
             drawRoundRect(
                 color = if(value > 0) color else Color.LightGray.copy(alpha = 0.3f),
                 topLeft = Offset(x, y),
                 size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(8f, 8f)
+                cornerRadius = CornerRadius(cornerPx, cornerPx)
             )
 
-            // Draw Label
-            val textPaint = android.graphics.Paint().apply {
-                setColor(android.graphics.Color.GRAY)
-                textSize = 24f
-                textAlign = android.graphics.Paint.Align.CENTER
+            // Draw Label (thinned cleanly when crowded on compact phones)
+            if (index % labelStep == 0 || index == data.lastIndex) {
+                val textPaint = android.graphics.Paint().apply {
+                    setColor(android.graphics.Color.GRAY)
+                    textSize = 10.sp.toPx()
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+
+                drawContext.canvas.nativeCanvas.drawText(
+                    label,
+                    x + barWidth / 2,
+                    height - 4.dp.toPx(),
+                    textPaint
+                )
             }
-
-            drawContext.canvas.nativeCanvas.drawText(
-                label,
-                x + barWidth / 2,
-                height - 10f,
-                textPaint
-            )
         }
     }
     Spacer(modifier = Modifier.height(20.dp))
@@ -561,7 +584,7 @@ fun CategoryBreakdownItem(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -574,14 +597,14 @@ fun CategoryBreakdownItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if(type == "income") Color(0xFFE8F5E9) else Color(0xFFFFEBEE)),
+                    .background(if(type == "income") MoneyTheme.colors.incomeContainer else MoneyTheme.colors.expenseContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "${(percentage * 100).toInt()}%",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if(type == "income") Color(0xFF4CAF50) else Color(0xFFF44336)
+                    color = if(type == "income") MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
                 )
             }
 
@@ -592,7 +615,7 @@ fun CategoryBreakdownItem(
                     text = name,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 // Visual Progress Bar
                 Spacer(modifier = Modifier.height(4.dp))
@@ -602,8 +625,8 @@ fun CategoryBreakdownItem(
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(RoundedCornerShape(2.dp)),
-                    color = if(type == "income") Color(0xFF4CAF50) else Color(0xFFF44336),
-                    trackColor = BackgroundGray,
+                    color = if(type == "income") MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor,
+                    trackColor = MoneyTheme.colors.divider,
                 )
             }
 
@@ -613,7 +636,7 @@ fun CategoryBreakdownItem(
                 text = amount.toCurrencyString(currencyCode),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -628,9 +651,9 @@ fun EmptyChartState() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = TextGray)
+            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(stringResource(R.string.no_data_period), color = TextGray)
+            Text(stringResource(R.string.no_data_period), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -647,4 +670,4 @@ fun prepareTrendData(transactions: List<Transaction>, period: String, type: Stri
     com.example.moneymanager.util.StatisticsCalculator.prepareTrendData(transactions, period, type)
 
 fun getChartColor(index: Int): Color =
-    com.example.moneymanager.util.StatisticsCalculator.getChartColor(index)
+    com.example.moneymanager.util.StatisticsCalculator.getChartColor(index)

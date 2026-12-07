@@ -44,7 +44,9 @@ import com.example.moneymanager.ui.theme.MediumGreen
 fun SyncStatusIndicator(
     syncState: SyncState,
     onTriggerSync: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color = Color.Transparent,
+    idleTint: Color = MediumGreen.copy(alpha = 0.85f)
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "sync_rotation")
     val angle by infiniteTransition.animateFloat(
@@ -57,60 +59,31 @@ fun SyncStatusIndicator(
         label = "rotation_angle"
     )
 
-    when (syncState) {
-        SyncState.SYNCING -> {
-            IconButton(
-                onClick = {},
-                modifier = modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Sync,
-                    contentDescription = "Syncing...",
-                    tint = MediumGreen,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .rotate(angle)
-                )
-            }
-        }
-        SyncState.OFFLINE -> {
-            IconButton(
-                onClick = onTriggerSync,
-                modifier = modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CloudOff,
-                    contentDescription = "Offline Mode",
-                    tint = Color(0xFF90A4AE),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-        SyncState.ERROR -> {
-            IconButton(
-                onClick = onTriggerSync,
-                modifier = modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.SyncProblem,
-                    contentDescription = "Sync Problem - Tap to retry",
-                    tint = Color(0xFFE57373),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-        SyncState.IDLE -> {
-            IconButton(
-                onClick = onTriggerSync,
-                modifier = modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CloudDone,
-                    contentDescription = "Cloud Synced - Tap to sync",
-                    tint = MediumGreen.copy(alpha = 0.85f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+    val (icon, description, tint, enabled) = when (syncState) {
+        SyncState.SYNCING -> Quad(Icons.Default.Sync, "Syncing...", idleTint, false)
+        SyncState.OFFLINE -> Quad(Icons.Default.CloudOff, "Offline Mode", Color(0xFF90A4AE), true)
+        SyncState.ERROR -> Quad(Icons.Default.SyncProblem, "Sync Problem - Tap to retry", Color(0xFFE57373), true)
+        SyncState.IDLE -> Quad(Icons.Default.CloudDone, "Cloud Synced - Tap to sync", idleTint, true)
+    }
+
+    Surface(
+        onClick = { if (enabled) onTriggerSync() },
+        enabled = enabled,
+        shape = CircleShape,
+        color = containerColor,
+        modifier = modifier.size(36.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                tint = tint,
+                modifier = Modifier
+                    .size(20.dp)
+                    .then(if (syncState == SyncState.SYNCING) Modifier.rotate(angle) else Modifier)
+            )
         }
     }
 }
+
+private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

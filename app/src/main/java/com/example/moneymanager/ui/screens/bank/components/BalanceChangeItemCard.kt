@@ -43,12 +43,9 @@ import com.example.moneymanager.domain.model.BalanceChange
 import com.example.moneymanager.domain.model.BalanceChangeStatus
 import com.example.moneymanager.domain.model.BalanceChangeType
 import com.example.moneymanager.ui.theme.Error
-import com.example.moneymanager.ui.theme.LightGreenOriginal
-import com.example.moneymanager.ui.theme.LightRed
 import com.example.moneymanager.ui.theme.MediumGreen
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.theme.Success
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.util.toCurrencyString
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -64,44 +61,45 @@ fun BalanceChangeItemCard(
     modifier: Modifier = Modifier
 ) {
     val isCredit = change.changeType == BalanceChangeType.CREDIT
-    val amountColor = if (isCredit) Success else Error
-    val iconBg = if (isCredit) LightGreenOriginal else LightRed
+    val amountColor = if (isCredit) MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
+    val iconBg = if (isCredit) MoneyTheme.colors.incomeContainer else MoneyTheme.colors.expenseContainer
     val timeFormatter = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
 
     val (statusLabel, statusBg, statusFg) = when (change.status) {
         BalanceChangeStatus.AUTO_RECORDED -> Triple(
             stringResource(R.string.bank_status_auto_recorded),
-            Color(0xFFE0F2F1),
-            Color(0xFF00695C)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+            MaterialTheme.colorScheme.primary
         )
         BalanceChangeStatus.PENDING_REVIEW -> Triple(
             stringResource(R.string.bank_status_pending),
-            Color(0xFFFFF8E1),
-            Color(0xFFB26A00)
+            MoneyTheme.colors.warningContainer,
+            MoneyTheme.colors.warningColor
         )
         BalanceChangeStatus.CONFIRMED -> Triple(
             stringResource(R.string.bank_status_confirmed),
-            Color(0xFFE8F5E9),
-            Color(0xFF2E7D32)
+            MoneyTheme.colors.incomeContainer,
+            MoneyTheme.colors.incomeColor
         )
         BalanceChangeStatus.IGNORED -> Triple(
             stringResource(R.string.bank_status_ignored),
-            Color(0xFFF1F3F5),
-            Color(0xFF6C757D)
+            MoneyTheme.colors.neutralChipBg,
+            MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 
+    val isDark = MoneyTheme.colors.isDark
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 1.dp,
         border = BorderStroke(
             width = 1.dp,
             color = if (change.status == BalanceChangeStatus.PENDING_REVIEW) {
-                Color(0xFFFFD54F)
+                if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)
             } else {
-                Color(0xFFECEFF1)
+                MoneyTheme.colors.subtleBorder
             }
         )
     ) {
@@ -132,7 +130,7 @@ fun BalanceChangeItemCard(
                         text = change.parsedDescription,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -141,7 +139,7 @@ fun BalanceChangeItemCard(
                     Text(
                         text = "${timeFormatter.format(Date(change.timestamp))} • SD: ${change.newBalance.toCurrencyString(currencyCode)}",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = TextGray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFeatureSettings = "tnum"
                         ),
                         maxLines = 1,
@@ -197,11 +195,11 @@ fun BalanceChangeItemCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFF8F9FA)
+                    color = MoneyTheme.colors.subtleSurface
                 ) {
                     Text(
                         text = change.rawMessage,
-                        style = MaterialTheme.typography.labelSmall.copy(color = TextGray),
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier

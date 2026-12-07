@@ -24,9 +24,10 @@ import androidx.room.TypeConverters
         RecurringTransactionEntity::class,
         ChatSessionEntity::class,
         BankAccountEntity::class,
-        BalanceChangeEntity::class
+        BalanceChangeEntity::class,
+        AppNotificationEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -37,6 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringTransactionDao(): RecurringTransactionDao
     abstract fun bankAccountDao(): BankAccountDao
     abstract fun balanceChangeDao(): BalanceChangeDao
+    abstract fun appNotificationDao(): AppNotificationDao
 
     companion object {
         private const val DB_NAME = "moneymanager_local.db"
@@ -123,13 +125,34 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `app_notifications` (
+                        `id` TEXT NOT NULL PRIMARY KEY,
+                        `userId` TEXT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `message` TEXT NOT NULL,
+                        `timestamp` INTEGER NOT NULL,
+                        `isRead` INTEGER NOT NULL,
+                        `navTarget` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_app_notifications_userId_timestamp` ON `app_notifications` (`userId`, `timestamp`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_app_notifications_userId_isRead` ON `app_notifications` (`userId`, `isRead`)")
+            }
+        }
+
         /**
          * Build the database with safe defaults and singleton reuse.
          */
         fun create(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DB_NAME)
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

@@ -239,4 +239,78 @@ class BudgetIntelligenceTest {
         assertEquals(0, createdCount)
         assertTrue(createdBudgets.isEmpty())
     }
+
+    @Test
+    fun testProjectedOverspend_skipsDayOneSpikeUnlessAlreadyOverBudget() {
+        val now = System.currentTimeMillis()
+        val dayMs = 86_400_000L
+        val budget = Budget(
+            allocatedAmount = 3_000_000.0,
+            startDate = now - (dayMs / 2), // 12 hours into a 30-day cycle
+            endDate = now + 29 * dayMs
+        )
+
+        // Day-1 utility bill (500k out of 3M): should NOT project 30M overspend
+        val earlyBill = BudgetWithProgress(budget, spentAmount = 500_000.0)
+        assertEquals(0.0, earlyBill.projectedOverspend, 0.01)
+
+        // Actual overspend (3.4M out of 3M) still reports exact 400k overage immediately
+        val alreadyOver = BudgetWithProgress(budget, spentAmount = 3_400_000.0)
+        assertEquals(400_000.0, alreadyOver.projectedOverspend, 0.01)
+    }
+
+    @Test
+    fun testAutoRenewBudgetsUseCase_catchesUpAcrossMissedMonths() = runBlocking {
+        val createdBudgets = mutableListOf<Budget>()
+        val fakeRepo = object : BudgetRepository {
+            override fun getBudgets(date: Long) = flowOf(emptyList<Budget>())
+            override fun getAllBudgets() = flowOf(emptyList<Budget>())
+            override fun getBudgetHistory(category: String, limit: Int) = flowOf(emptyList<Budget>())
+            override suspend fun saveBudget(budget: Budget): Result<Unit> {
+                createdBudgets.add(budget)
+                return Result.success(Unit)
+            }
+            override suspend fun updateBudget(budget: Budget) = Result.success(Unit)
+            override suspend fun deleteBudget(budgetId: String) = Result.success(Unit)
+        }
+        val useCase = AutoRenewBudgetsUseCase(fakeRepo, SaveBudgetUseCase(fakeRepo))
+
+        val oldStart = Calendar.getInstance().apply {
+            set(2026, Calendar.AUGUST, 1, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val oldEnd = Calendar.getInstance().apply {
+            set(2026, Calendar.AUGUST, 31, 23, 59, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+        val novemberNow = Calendar.getInstance().apply {
+            set(2026, Calendar.NOVEMBER, 15, 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val oldBudget = Budget(
+            id = "old_aug",
+            category = "Rent",
+            allocatedAmount = 5_000_000.0,
+            startDate = oldStart,
+            endDate = oldEnd,
+            period = BudgetPeriod.MONTHLY,
+            isRecurring = true,
+            rolloverEnabled = true
+        )
+
+        val created = useCase(
+            expiredBudgets = listOf(BudgetWithProgress(oldBudget, spentAmount = 4_000_000.0)),
+            existingBudgets = emptyList(),
+            nowMs = novemberNow
+        )
+
+        assertEquals(1, created)
+        val renewed = createdBudgets.single()
+        val renewedCal = Calendar.getInstance().apply { timeInMillis = renewed.startDate }
+        assertEquals(Calendar.NOVEMBER, renewedCal.get(Calendar.MONTH))
+        assertTrue(renewed.endDate >= novemberNow)
+        // Rollover does not accumulate across skipped months
+        assertEquals(0.0, renewed.rolloverAmount, 0.01)
+    }
 }

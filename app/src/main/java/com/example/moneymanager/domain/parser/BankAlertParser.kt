@@ -152,7 +152,7 @@ class BankAlertParser @Inject constructor() {
 
         // 2. Vietnamese bank SMS & OTT Push Notification phrases
         val keywordRegex = Regex(
-            """(?i)(ghi\s*n[oợ]|tru\s*tien|trừ\s*tiền|v[uừ]a\s*tr[uừ]|v[uừ]a\s*gi[aả]m|r[uú]t\s*ti[eề]n|(?:[dđ][aã]\s*)?thanh\s*to[aá]n(?:\s*th[aà]nh\s*c[oô]ng)?|chuy[eể]n\s*ti[eề]n\s*th[aà]nh\s*c[oô]ng|chi\s*ti[eê]u|ghi\s*c[oó]|v[uừ]a\s*c[oộ]ng|v[uừ]a\s*t[aă]ng|v[uừ]a\s*nh[aậ]n|[dđ][aã]\s*nh[aậ]n|nh[aậ]n\s*ti[eề]n(?:\s*th[aà]nh\s*c[oô]ng)?|ho[aà]n\s*ti[eề]n|c[oộ]ng\s*ti[eề]n)\s*(?:s[oố]\s*ti[eề]n\s*)?:?\s*(\d[\d.,]*\d|\d+)\s*(?:vnd|vnđ|đ|d|usd)?"""
+            """(?iu)(ghi\s*n[oợ]|tru\s*tien|trừ\s*tiền|v[uừ]a\s*tr[uừ]|v[uừ]a\s*gi[aả]m|r[uú]t\s*ti[eề]n|(?:[dđ][aã]\s*)?thanh\s*to[aá]n(?:\s*th[aà]nh\s*c[oô]ng)?|(?:[dđ][aã]\s*)?chuy[eể]n\s*(?:ti[eề]n|kho[aả]n)(?:\s*th[aà]nh\s*c[oô]ng)?|chi\s*ti[eê]u|ghi\s*c[oó]|v[uừ]a\s*c[oộ]ng|v[uừ]a\s*t[aă]ng|v[uừ]a\s*nh[aậ]n|[dđ][aã]\s*nh[aậ]n|nh[aậ]n\s*ti[eề]n(?:\s*th[aà]nh\s*c[oô]ng)?|ho[aà]n\s*ti[eề]n|c[oộ]ng\s*ti[eề]n)\s*(?:s[oố]\s*ti[eề]n\s*)?:?\s*(\d[\d.,]*\d|\d+)\s*(?:vnd|vnđ|đ|d|usd)?"""
         )
         val kwMatch = keywordRegex.find(text)
         if (kwMatch != null) {
@@ -173,9 +173,9 @@ class BankAlertParser @Inject constructor() {
     }
 
     private fun extractBalance(text: String): Double? {
-        val cleaned = text.replace(Regex("""(?i)\bbi[eế]n\s+[dđ][oộ]ng\s+s[oố]\s+d[uư]\b"""), "")
+        val cleaned = text.replace(Regex("""(?iu)\bbi[eế]n\s+[dđ][oộ]ng\s+s[oố]\s+d[uư]\b"""), "")
         val balanceRegex = Regex(
-            """(?i)(?:s[oố][ \t]*d[uư](?:[ \t]*(?:kh[aả][ \t]*d[uụ]ng|hi[eệ]n[ \t]*t[aạ]i|v[ií]))?|sd(?:[ \t]*(?:kh[aả][ \t]*d[uụ]ng|hi[eệ]n[ \t]*t[aạ]i))?|balance)[ \t]*:?[ \t]*(\d[\d.,]*\d|\d+)[ \t]*(?:vnd|vnđ|đ|d|usd|\$|eur)?"""
+            """(?iu)(?:s[oố][ \t]*d[uư](?:[ \t]*(?:kh[aả][ \t]*d[uụ]ng|hi[eệ]n[ \t]*t[aạ]i|v[ií]))?|sd(?:[ \t]*(?:kh[aả][ \t]*d[uụ]ng|hi[eệ]n[ \t]*t[aạ]i))?|balance)[ \t]*:?[ \t]*(\d[\d.,]*\d|\d+)[ \t]*(?:vnd|vnđ|đ|d|usd|\$|eur)?"""
         )
         val matches = balanceRegex.findAll(cleaned).toList()
         // Prefer the last balance keyword match (many VCB alerts start with "SD TK 1234 -350k ... SD: 14,650,000 VND")
@@ -187,7 +187,7 @@ class BankAlertParser @Inject constructor() {
     }
 
     private fun extractAccountHint(text: String): String {
-        val tkRegex = Regex("""(?i)(?:tk|tai\s*khoan|tài\s*khoản|acct|account)\s*:?\s*[*xX0-9\-]*?(\d{4})\b""")
+        val tkRegex = Regex("""(?iu)(?:tk|t[aà]i\s*kho[aả]n|acct|account)\s*:?\s*[*xX0-9\-]*?(\d{4})\b""")
         tkRegex.find(text)?.let { return it.groupValues[1] }
 
         val maskedRegex = Regex("""(?:\*{2,}|[xX]{2,})(\d{4})\b""")
@@ -197,7 +197,7 @@ class BankAlertParser @Inject constructor() {
     }
 
     private fun extractReferenceCode(text: String): String {
-        val refRegex = Regex("""(?i)(?:ref|ma\s*gd|mã\s*gd|trace|ft)\s*:?\s*([A-Z0-9_-]{5,32})""")
+        val refRegex = Regex("""(?iu)(?:ref|m[aã]\s*(?:gd|giao\s*d[iị]ch)|trace|ft)\s*:?\s*([A-Z0-9_-]{5,32})""")
         val match = refRegex.find(text)
         if (match != null) {
             val full = match.groupValues[0]
@@ -212,36 +212,85 @@ class BankAlertParser @Inject constructor() {
     }
 
     private fun extractDescription(text: String, changeType: BalanceChangeType): String {
-        val descRegex = Regex("""(?i)\b(?:nd|noi\s*dung|nội\s*dung|ct|chi\s*tiet|chi\s*tiết|memo|desc)\s*:?\s*(.+)$""")
-        val match = descRegex.find(text)
-        if (match != null) {
-            val raw = match.groupValues[1]
-                .replace(Regex("""(?i)\b(?:ref|ma\s*gd|mã\s*gd|trace)\s*:?\s*[A-Z0-9_-]+.*$"""), "")
-                .trim()
-                .trimEnd('.', ';', ',')
-            if (raw.isNotBlank()) return raw.take(180)
+        val labelPattern =
+            """(?:n[oộ]i[ \t]*dung(?:[ \t]*(?:chuy[eể]n[ \t]*kho[aả]n|giao[ \t]*d[iị]ch|ck|gd))?|nd|chi[ \t]*ti[eế]t(?:[ \t]*(?:giao[ \t]*d[iị]ch|gd))?|ct|l[oờ]i[ \t]*nh[aắ]n|ghi[ \t]*ch[uú]|di[eễ]n[ \t]*gi[aả]i|m[oô][ \t]*t[aả]|memo|description|desc)"""
+
+        // 1a. Same-line memo with colon: "ND: ...", "Nội dung chuyển khoản: ..."
+        val sameLineColonRegex = Regex("""(?ium)\b$labelPattern[ \t]*:[ \t]*([^\r\n]+)$""")
+        sameLineColonRegex.find(text)?.let { match ->
+            val cleaned = cleanMemoTail(match.groupValues[1])
+            if (cleaned.isNotBlank()) return cleaned.take(180)
         }
 
-        // Fallback for OTT wallet/bank notifications like "Đã thanh toán 45.000đ cho Highlands Coffee. Số dư ví..."
-        val merchantRegex = Regex("""(?i)\b(?:cho|t[aạ]i|t[uừ])\s+([^.\n,;]+?)(?:\.|\n|,|;|\s+(?:s[oố]\s*d[uư]|sd\b|l[uú]c\b)|$)""")
-        val merchantMatch = merchantRegex.find(text)
-        if (merchantMatch != null) {
+        // 1b. Next-line memo after colon: e.g. "Nội dung giao dịch:\nHighlands Coffee Q1"
+        val nextLineRegex = Regex("""(?ium)\b$labelPattern[ \t]*:[ \t]*\r?\n[ \t]*([^\r\n]+)""")
+        nextLineRegex.find(text)?.let { match ->
+            val cleaned = cleanMemoTail(match.groupValues[1])
+            if (cleaned.isNotBlank()) return cleaned.take(180)
+        }
+
+        // 1c. Space-separated memo without colon fallback: e.g. "ND Thanh toan cafe"
+        val sameLineSpaceRegex = Regex("""(?ium)\b$labelPattern[ \t]+([^\r\n]+)$""")
+        sameLineSpaceRegex.find(text)?.let { match ->
+            val cleaned = cleanMemoTail(match.groupValues[1])
+            if (cleaned.isNotBlank()) return cleaned.take(180)
+        }
+
+        // 2. Fallback for OTT wallet/bank notifications without explicit memo label
+        //    e.g. "Đã thanh toán 45.000đ cho Highlands Coffee. Số dư ví..."
+        val merchantRegex = Regex(
+            """(?iu)\b(?:cho|t[aạ]i|t[oớ]i|d[eế]n|[đd][eế]n|t[uừ])\s+([^.\r\n,;]+?)(?:\.|\r|\n|,|;|\s+(?:s[oố]\s*d[uư]|sd\b|l[uú]c\b|n[oộ]i\s*dung\b|nd\b|m[aã]\s*gd\b|ref\b)|$)"""
+        )
+        for (merchantMatch in merchantRegex.findAll(text)) {
             val candidate = merchantMatch.groupValues[1].trim()
-            if (candidate.length >= 2 && !candidate.lowercase(Locale.ROOT).startsWith("quy khach")) {
+            val candidateLower = candidate.lowercase(Locale.ROOT)
+            val isGenericAccountPhrase = candidateLower.startsWith("quy khach") ||
+                candidateLower.startsWith("quý khách") ||
+                candidateLower.startsWith("tk ") ||
+                candidateLower.startsWith("tài khoản") ||
+                candidateLower.startsWith("tai khoan")
+            if (candidate.length >= 2 && !isGenericAccountPhrase) {
                 return candidate.take(180)
             }
         }
 
-        // Fallback: look after balance clause if present
-        val afterBalance = Regex("""(?i)(?:sd|so\s*du|số\s*dư|balance)[^.\n]*[.\n]+\s*(.+)$""").find(text)
+        // 3. Fallback: look at trailing sentence/line after balance clause if present
+        val afterBalance = Regex(
+            """(?ium)(?:s[oố]\s*d[uư]|sd|balance)[^\r\n.]*(?:\.|\r?\n)+[ \t]*([^\r\n]+)"""
+        ).find(text)
         if (afterBalance != null) {
-            val candidate = afterBalance.groupValues[1].trim().trimEnd('.', ';')
-            if (candidate.isNotBlank() && !candidate.lowercase(Locale.ROOT).startsWith("ref")) {
+            val candidate = cleanMemoTail(afterBalance.groupValues[1])
+            val candidateLower = candidate.lowercase(Locale.ROOT)
+            if (candidate.isNotBlank() &&
+                !candidateLower.startsWith("ref") &&
+                !candidateLower.startsWith("ma gd") &&
+                !candidateLower.startsWith("mã gd") &&
+                !candidateLower.startsWith("tk ") &&
+                !candidateLower.startsWith("lúc") &&
+                !candidateLower.startsWith("luc")
+            ) {
                 return candidate.take(180)
             }
         }
 
         return if (changeType == BalanceChangeType.CREDIT) "Bank credit alert" else "Bank debit alert"
+    }
+
+    private fun cleanMemoTail(raw: String): String {
+        return raw
+            .replace(
+                Regex(
+                    """(?iu)(?:[.;,|\s]+)\b(?:s[oố]\s*d[uư](?:\s*(?:kh[aả]\s*d[uụ]ng|hi[eệ]n\s*t[aạ]i|v[ií]|tk))?\s*(?::|\d)|sd\s*(?::|\d)|balance\s*(?::|\d)|ref\s*:?\s*[A-Z0-9_-]{4,}|m[aã]\s*(?:gd|giao\s*d[iị]ch)\s*:?\s*[A-Z0-9_-]{4,}|trace\s*:?\s*[A-Z0-9_-]{4,}|(?:l[uú]c|at)\s+\d{1,2}:\d{2}\b).*$"""
+                ),
+                ""
+            )
+            .replace(
+                Regex("""(?iu)\b(?:ref|m[aã]\s*(?:gd|giao\s*d[iị]ch)|trace)\s*:?\s*[A-Z0-9_-]+.*$"""),
+                ""
+            )
+            .trim()
+            .trimEnd('.', ';', ',', '|', '-')
+            .trim()
     }
 
     private fun extractCounterparty(description: String): String {

@@ -3,18 +3,21 @@ package com.example.moneymanager.ui.screens.transaction
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -25,9 +28,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import kotlin.math.abs
 import com.example.moneymanager.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,9 +60,9 @@ import com.example.moneymanager.ui.screens.transaction.components.AnomalyBadgePi
 import com.example.moneymanager.ui.screens.transaction.components.AnomalyReviewBottomSheet
 import com.example.moneymanager.ui.screens.transaction.components.AnomalyReviewDialog
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.components.SyncStatusIndicator
+import com.example.moneymanager.ui.components.resolveTransactionIcon
 import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
 import com.example.moneymanager.ui.viewmodel.BankUiState
 import com.example.moneymanager.ui.viewmodel.TransactionViewModel
@@ -165,6 +174,8 @@ fun TransactionsScreen(
         }
     }
 
+    val stitch = rememberLedgerStitchColors()
+
     Scaffold(
         topBar = {
             when {
@@ -172,12 +183,18 @@ fun TransactionsScreen(
                     SelectionTopAppBar(
                         selectedCount = selectedTransactionIds.size,
                         totalCount = (transactionsState as? TransactionViewModel.TransactionsState.Success)?.transactions?.size ?: 0,
+                        stitch = stitch,
                         onClose = { transactionViewModel.toggleSelectionMode() },
                         onSelectAll = {
                             if (transactionsState is TransactionViewModel.TransactionsState.Success) {
                                 val transactions = (transactionsState as TransactionViewModel.TransactionsState.Success).transactions
                                 if (selectedTransactionIds.size == transactions.size) transactionViewModel.clearSelection()
                                 else transactionViewModel.selectAllTransaction(transactions)
+                            }
+                        },
+                        onDeleteSelected = {
+                            if (selectedTransactionIds.isNotEmpty()) {
+                                showDeleteDialog = true
                             }
                         }
                     )
@@ -188,168 +205,101 @@ fun TransactionsScreen(
                         onQueryChange = { transactionViewModel.onSearchQueryChanged(it) },
                         onClose = {
                             isSearchActive = false
-                            transactionViewModel.onSearchQueryChanged("") // Clear search when closing
+                            transactionViewModel.onSearchQueryChanged("")
                         },
                         isFilterActive = searchFilterState.isActive,
-                        onFilterClick = { showFilterSheet = true }
-                    )
-                }
-                selectedMainTab == "recurring" -> {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.recurring_transactions), fontWeight = FontWeight.Bold) },
-                        navigationIcon = {
-                            IconButton(onClick = onNavigateBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = {
-                                recurringViewModel.processDueItems()
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        if (currentLanguage == "vi") "Đã kiểm tra và xử lý các giao dịch định kỳ đến hạn"
-                                        else "Checked and processed due recurring transactions"
-                                    )
-                                }
-                            }) {
-                                Icon(Icons.Default.Sync, contentDescription = "Process Due Items")
-                            }
-                            IconButton(onClick = {
-                                recurringToEdit = null
-                                showAddEditRecurringSheet = true
-                            }) {
-                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_recurring))
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.White
-                        )
+                        onFilterClick = { showFilterSheet = true },
+                        stitch = stitch
                     )
                 }
                 else -> {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.transactions), fontWeight = FontWeight.Bold) },
-                        navigationIcon = {
-                            IconButton(onClick = onNavigateBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    var showOverflowMenu by remember { mutableStateOf(false) }
+                    StitchTransactionsHeader(
+                        title = if (selectedMainTab == "recurring") {
+                            stringResource(R.string.recurring_transactions)
+                        } else {
+                            stringResource(R.string.transactions)
+                        },
+                        syncState = syncState,
+                        pendingBankCount = pendingBankCount,
+                        isFilterActive = searchFilterState.isActive,
+                        isRecurringTab = selectedMainTab == "recurring",
+                        stitch = stitch,
+                        showOverflowMenu = showOverflowMenu,
+                        onDismissOverflow = { showOverflowMenu = false },
+                        onOpenOverflow = { showOverflowMenu = true },
+                        onNavigateBack = onNavigateBack,
+                        onTriggerSync = { transactionViewModel.triggerSync() },
+                        onNavigateToBankAccounts = onNavigateToBankAccounts,
+                        onOpenFilter = { showFilterSheet = true },
+                        onOpenSearch = {
+                            showOverflowMenu = false
+                            isSearchActive = true
+                        },
+                        onToggleSelectionMode = {
+                            showOverflowMenu = false
+                            transactionViewModel.toggleSelectionMode()
+                        },
+                        onOpenExport = {
+                            showOverflowMenu = false
+                            showExportSheet = true
+                        },
+                        onProcessDueRecurring = {
+                            showOverflowMenu = false
+                            recurringViewModel.processDueItems()
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    if (currentLanguage == "vi") "Đã kiểm tra và xử lý các giao dịch định kỳ đến hạn"
+                                    else "Checked and processed due recurring transactions"
+                                )
                             }
                         },
-                        actions = {
-                            SyncStatusIndicator(
-                                syncState = syncState,
-                                onTriggerSync = { transactionViewModel.triggerSync() }
-                            )
-                            IconButton(onClick = onNavigateToBankAccounts) {
-                                BadgedBox(
-                                    badge = {
-                                        if (pendingBankCount > 0) {
-                                            Badge { Text("$pendingBankCount") }
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        Icons.Default.AccountBalance,
-                                        contentDescription = stringResource(R.string.bank_accounts_title)
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { showExportSheet = true }) {
-                                Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.export_data))
-                            }
-                            IconButton(onClick = { isSearchActive = true }) {
-                                Icon(Icons.Default.Search, contentDescription = "Search")
-                            }
-                            IconButton(onClick = { showFilterSheet = true }) {
-                                BadgedBox(
-                                    badge = {
-                                        if (searchFilterState.isActive) {
-                                            Badge { Text("!") }
-                                        }
-                                    }
-                                ) {
-                                    Icon(Icons.Default.FilterList, contentDescription = "Filter")
-                                }
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.White
-                        )
+                        onAddRecurring = {
+                            showOverflowMenu = false
+                            recurringToEdit = null
+                            showAddEditRecurringSheet = true
+                        }
                     )
-                }
-            }
-        },
-        floatingActionButton = {
-            if (selectedMainTab == "transactions") {
-                if (isSelectionMode) {
-                    FloatingActionButton(
-                        onClick = { showDeleteDialog = true },
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete Selected")
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        FloatingActionButton(
-                            onClick = onNavigateToAddTransaction,
-                            containerColor = MediumGreen,
-                            contentColor = Color.White
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Add Transaction")
-                        }
-                        SmallFloatingActionButton(
-                            onClick = { transactionViewModel.toggleSelectionMode() },
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = TextGray
-                        ) {
-                            Icon(Icons.Default.Checklist, contentDescription = "Select Transactions")
-                        }
-                    }
-                }
-            } else {
-                FloatingActionButton(
-                    onClick = {
-                        recurringToEdit = null
-                        showAddEditRecurringSheet = true
-                    },
-                    containerColor = MediumGreen,
-                    contentColor = Color.White
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_recurring))
                 }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = stitch.screenSurface
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
+                .padding(paddingValues),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 800.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+            ) {
             // Segmented Tab Switcher (Transactions vs Recurring)
             if (!isSearchActive && !searchFilterState.isActive && !isSelectionMode) {
                 SegmentedTabSelector(
                     selectedTab = selectedMainTab,
-                    onTabSelected = { selectedMainTab = it }
+                    onTabSelected = { selectedMainTab = it },
+                    stitch = stitch
                 )
             }
 
             if (selectedMainTab == "transactions") {
                 // Filters (Hide basic filters if search or advanced filter is active)
                 if (!isSearchActive && !searchFilterState.isActive) {
+                    Spacer(modifier = Modifier.height(6.dp))
                     TransactionFilters(
                         selectedType = selectedTypeFilter,
                         onTypeSelected = { selectedTypeFilter = it },
                         selectedMonth = selectedMonthFilter,
                         onMonthSelected = { selectedMonthFilter = it },
-                        months = months
+                        months = months,
+                        stitch = stitch
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 } else if (searchFilterState.isActive) {
                     // Active filter banner
                     Row(
@@ -363,29 +313,30 @@ fun TransactionsScreen(
                             text = stringResource(R.string.filter_transactions) + " (Active)",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = stitch.primary
                         )
                         TextButton(onClick = { transactionViewModel.clearAdvancedFilter() }) {
-                            Text(stringResource(R.string.filter_reset), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.filter_reset), fontSize = 12.sp, color = stitch.error)
                         }
                     }
                 }
 
                 // Bank Balance Pending Review Banner
                 if (pendingBankCount > 0 && !isSelectionMode && !isSearchActive) {
+                    val isDark = MoneyTheme.colors.isDark
                     Surface(
                         onClick = onNavigateToBankAccounts,
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFFFF8E1),
-                        border = BorderStroke(1.dp, Color(0xFFFFD54F)),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MoneyTheme.colors.warningContainer,
+                        border = BorderStroke(1.dp, if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 8.dp)
+                            .padding(bottom = 10.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -396,7 +347,7 @@ fun TransactionsScreen(
                                 Icon(
                                     imageVector = Icons.Default.AccountBalance,
                                     contentDescription = null,
-                                    tint = Color(0xFFB26A00),
+                                    tint = MoneyTheme.colors.warningColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -404,7 +355,7 @@ fun TransactionsScreen(
                                     text = stringResource(R.string.bank_pending_banner, pendingBankCount),
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF5D4037)
+                                        color = stitch.onSurface
                                     )
                                 )
                             }
@@ -412,7 +363,7 @@ fun TransactionsScreen(
                                 text = stringResource(R.string.bank_pending_banner_cta),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = MediumGreen
+                                    color = stitch.primary
                                 )
                             )
                         }
@@ -427,7 +378,7 @@ fun TransactionsScreen(
                         anomaliesCount = anomalies.size,
                         highestSeverity = highestSeverity,
                         onReviewClick = { showAnomalySheet = true },
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = 10.dp)
                     )
                 }
 
@@ -438,14 +389,14 @@ fun TransactionsScreen(
                         when (transactionsState) {
                             is TransactionViewModel.TransactionsState.Loading -> {
                                 Box(modifier = Modifier.fillMaxSize()) {
-                                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary)
+                                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = stitch.primary)
                                 }
                             }
                             is TransactionViewModel.TransactionsState.Error -> {
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     Text(
                                         text = (transactionsState as TransactionViewModel.TransactionsState.Error).message,
-                                        color = MaterialTheme.colorScheme.error,
+                                        color = stitch.error,
                                         modifier = Modifier.align(Alignment.Center)
                                     )
                                 }
@@ -463,6 +414,7 @@ fun TransactionsScreen(
                                         isSelectionMode = isSelectionMode,
                                         selectedTransactionIds = selectedTransactionIds,
                                         currencyCode = currencyCode,
+                                        stitch = stitch,
                                         onTransactionClick = onTransactionClick,
                                         onAnomalyClick = { tx, anomaly -> selectedAnomalyTx = tx to anomaly },
                                         transactionViewModel = transactionViewModel
@@ -480,6 +432,7 @@ fun TransactionsScreen(
                             isSelectionMode = isSelectionMode,
                             selectedTransactionIds = selectedTransactionIds,
                             currencyCode = currencyCode,
+                            stitch = stitch,
                             onTransactionClick = onTransactionClick,
                             onAnomalyClick = { tx, anomaly -> selectedAnomalyTx = tx to anomaly },
                             transactionViewModel = transactionViewModel
@@ -505,8 +458,19 @@ fun TransactionsScreen(
                     onAddNew = {
                         recurringToEdit = null
                         showAddEditRecurringSheet = true
-                    }
+                    },
+                    onProcessDue = {
+                        recurringViewModel.processDueItems()
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (currentLanguage == "vi") "Đã kiểm tra và xử lý các giao dịch định kỳ đến hạn"
+                                else "Checked and processed due recurring transactions"
+                            )
+                        }
+                    },
+                    stitch = stitch
                 )
+            }
             }
         }
     }
@@ -717,6 +681,388 @@ fun TransactionsScreen(
     }
 }
 
+// ─── Stitch Ledger Palette ──────────────────────────────────────────────────────
+
+@Immutable
+private data class LedgerStitchColors(
+    val screenSurface: Color,
+    val cardSurface: Color,
+    val containerLow: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val successContainer: Color,
+    val onSurface: Color,
+    val onSurfaceVariant: Color,
+    val outlineVariant: Color,
+    val error: Color,
+    val errorContainer: Color,
+    val onErrorContainer: Color
+)
+
+@Composable
+private fun rememberLedgerStitchColors(): LedgerStitchColors {
+    val isDark = MoneyTheme.colors.isDark
+    val themePrimary = MaterialTheme.colorScheme.primary
+    val hasCustomAccent = themePrimary != MediumGreen && themePrimary != Color(0xFF26A69A)
+    return if (isDark) {
+        val resolvedPrimary = if (hasCustomAccent) themePrimary else Color(0xFF68DBA9)
+        LedgerStitchColors(
+            screenSurface = Color(0xFF0F1511),
+            cardSurface = Color(0xFF171D19),
+            containerLow = Color(0xFF1B211D),
+            primary = resolvedPrimary,
+            onPrimary = Color(0xFF003825),
+            successContainer = if (hasCustomAccent) resolvedPrimary.copy(alpha = 0.22f) else Color(0xFF143322),
+            onSurface = Color(0xFFDEE4DE),
+            onSurfaceVariant = Color(0xFFBCCAC0),
+            outlineVariant = Color(0xFF3D4A42),
+            error = Color(0xFFFFB4AB),
+            errorContainer = Color(0xFF93000A),
+            onErrorContainer = Color(0xFFFFDAD6)
+        )
+    } else {
+        val resolvedPrimary = if (hasCustomAccent) themePrimary else Color(0xFF006948)
+        LedgerStitchColors(
+            screenSurface = Color(0xFFF5FBF5),
+            cardSurface = Color(0xFFFFFFFF),
+            containerLow = Color(0xFFEFF5EF),
+            primary = resolvedPrimary,
+            onPrimary = Color.White,
+            successContainer = if (hasCustomAccent) resolvedPrimary.copy(alpha = 0.14f) else Color(0xFFECFDF5),
+            onSurface = Color(0xFF171D19),
+            onSurfaceVariant = Color(0xFF3D4A42),
+            outlineVariant = Color(0xFFBCCAC0),
+            error = Color(0xFFBA1A1A),
+            errorContainer = Color(0xFFFFDAD6),
+            onErrorContainer = Color(0xFF93000A)
+        )
+    }
+}
+
+@Composable
+private fun StitchHeaderIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    stitch: LedgerStitchColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = stitch.onSurface
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = stitch.cardSurface,
+        border = BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.40f)),
+        modifier = modifier.size(40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StitchTransactionsHeader(
+    title: String,
+    syncState: com.example.moneymanager.domain.repository.SyncState,
+    pendingBankCount: Int,
+    isFilterActive: Boolean,
+    isRecurringTab: Boolean,
+    stitch: LedgerStitchColors,
+    showOverflowMenu: Boolean,
+    onDismissOverflow: () -> Unit,
+    onOpenOverflow: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onTriggerSync: () -> Unit,
+    onNavigateToBankAccounts: () -> Unit,
+    onOpenFilter: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onToggleSelectionMode: () -> Unit,
+    onOpenExport: () -> Unit,
+    onProcessDueRecurring: () -> Unit,
+    onAddRecurring: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(stitch.screenSurface),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = 800.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StitchHeaderIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    stitch = stitch,
+                    onClick = onNavigateBack
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 23.sp,
+                        letterSpacing = (-0.4).sp
+                    ),
+                    color = stitch.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SyncStatusIndicator(
+                    syncState = syncState,
+                    onTriggerSync = onTriggerSync,
+                    containerColor = stitch.successContainer,
+                    idleTint = stitch.primary
+                )
+
+                BadgedBox(
+                    badge = {
+                        if (pendingBankCount > 0) {
+                            Badge(containerColor = stitch.error, contentColor = Color.White) {
+                                Text("$pendingBankCount")
+                            }
+                        }
+                    }
+                ) {
+                    StitchHeaderIconButton(
+                        icon = Icons.Default.AccountBalance,
+                        contentDescription = stringResource(R.string.bank_accounts_title),
+                        stitch = stitch,
+                        onClick = onNavigateToBankAccounts
+                    )
+                }
+
+                if (isRecurringTab) {
+                    StitchHeaderIconButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.add_recurring),
+                        stitch = stitch,
+                        tint = stitch.primary,
+                        onClick = onAddRecurring
+                    )
+                } else {
+                    BadgedBox(
+                        badge = {
+                            if (isFilterActive) {
+                                Badge(containerColor = stitch.primary, contentColor = stitch.onPrimary) {
+                                    Text("!")
+                                }
+                            }
+                        }
+                    ) {
+                        StitchHeaderIconButton(
+                            icon = Icons.Default.Tune,
+                            contentDescription = stringResource(R.string.filter_transactions),
+                            stitch = stitch,
+                            onClick = onOpenFilter
+                        )
+                    }
+                }
+
+                Box {
+                    StitchHeaderIconButton(
+                        icon = Icons.Default.MoreVert,
+                        contentDescription = "More",
+                        stitch = stitch,
+                        onClick = onOpenOverflow
+                    )
+                    DropdownMenu(
+                        expanded = showOverflowMenu,
+                        onDismissRequest = onDismissOverflow
+                    ) {
+                        if (isRecurringTab) {
+                            DropdownMenuItem(
+                                text = { Text("Xử lý giao dịch đến hạn") },
+                                leadingIcon = { Icon(Icons.Default.Sync, contentDescription = null) },
+                                onClick = onProcessDueRecurring
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.add_recurring)) },
+                                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
+                                onClick = onAddRecurring
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.search_transactions)) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                onClick = onOpenSearch
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Select transactions") },
+                                leadingIcon = { Icon(Icons.Default.Checklist, contentDescription = null) },
+                                onClick = onToggleSelectionMode
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_data)) },
+                                leadingIcon = { Icon(Icons.Default.IosShare, contentDescription = null) },
+                                onClick = onOpenExport
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionDateHeader(
+    dateStr: String,
+    dailyNetTotal: Double,
+    currencyCode: String,
+    stitch: LedgerStitchColors
+) {
+    val isPositive = dailyNetTotal >= 0.0
+    val prefix = when {
+        dailyNetTotal > 0 -> "+"
+        dailyNetTotal < 0 -> "-"
+        else -> ""
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = dateStr,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = stitch.onSurfaceVariant
+        )
+        Text(
+            text = prefix + abs(dailyNetTotal).toCurrencyString(currencyCode),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                fontFeatureSettings = "tnum"
+            ),
+            color = if (isPositive) stitch.primary else stitch.error
+        )
+    }
+}
+
+@Composable
+private fun GroupedTransactionRowContainer(
+    isFirst: Boolean,
+    isLast: Boolean,
+    isFlagged: Boolean,
+    isSelected: Boolean,
+    stitch: LedgerStitchColors,
+    content: @Composable () -> Unit
+) {
+    val topRadius = if (isFirst) 16.dp else 0.dp
+    val bottomRadius = if (isLast) 16.dp else 0.dp
+    val shape = RoundedCornerShape(
+        topStart = topRadius,
+        topEnd = topRadius,
+        bottomStart = bottomRadius,
+        bottomEnd = bottomRadius
+    )
+    val overlayColor = when {
+        isSelected -> stitch.primary.copy(alpha = 0.14f)
+        isFlagged -> stitch.errorContainer.copy(alpha = 0.16f)
+        else -> Color.Transparent
+    }
+    val borderColor = stitch.outlineVariant.copy(alpha = 0.40f)
+    val dividerColor = stitch.outlineVariant.copy(alpha = 0.30f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(stitch.cardSurface)
+            .background(overlayColor)
+            .drawBehind {
+                val strokePx = 1.dp.toPx()
+                val half = strokePx / 2f
+                val cornerPx = 16.dp.toPx()
+                val startY = if (isFirst) cornerPx else 0f
+                val endY = if (isLast) size.height - cornerPx else size.height
+                if (endY > startY) {
+                    drawLine(borderColor, Offset(half, startY), Offset(half, endY), strokePx)
+                    drawLine(borderColor, Offset(size.width - half, startY), Offset(size.width - half, endY), strokePx)
+                }
+                if (isFirst) {
+                    drawLine(borderColor, Offset(cornerPx, half), Offset(size.width - cornerPx, half), strokePx)
+                    drawArc(
+                        color = borderColor,
+                        startAngle = 180f,
+                        sweepAngle = 90f,
+                        useCenter = false,
+                        topLeft = Offset(half, half),
+                        size = Size(cornerPx * 2f - strokePx, cornerPx * 2f - strokePx),
+                        style = Stroke(strokePx)
+                    )
+                    drawArc(
+                        color = borderColor,
+                        startAngle = 270f,
+                        sweepAngle = 90f,
+                        useCenter = false,
+                        topLeft = Offset(size.width - cornerPx * 2f + half, half),
+                        size = Size(cornerPx * 2f - strokePx, cornerPx * 2f - strokePx),
+                        style = Stroke(strokePx)
+                    )
+                }
+                if (isLast) {
+                    drawLine(borderColor, Offset(cornerPx, size.height - half), Offset(size.width - cornerPx, size.height - half), strokePx)
+                    drawArc(
+                        color = borderColor,
+                        startAngle = 90f,
+                        sweepAngle = 90f,
+                        useCenter = false,
+                        topLeft = Offset(half, size.height - cornerPx * 2f + half),
+                        size = Size(cornerPx * 2f - strokePx, cornerPx * 2f - strokePx),
+                        style = Stroke(strokePx)
+                    )
+                    drawArc(
+                        color = borderColor,
+                        startAngle = 0f,
+                        sweepAngle = 90f,
+                        useCenter = false,
+                        topLeft = Offset(size.width - cornerPx * 2f + half, size.height - cornerPx * 2f + half),
+                        size = Size(cornerPx * 2f - strokePx, cornerPx * 2f - strokePx),
+                        style = Stroke(strokePx)
+                    )
+                }
+            }
+    ) {
+        content()
+        if (!isLast) {
+            HorizontalDivider(
+                thickness = 0.6.dp,
+                color = dividerColor
+            )
+        }
+    }
+}
+
 // ─── Paging 3 List Composables ────────────────────────────────────────────────
 
 @Composable
@@ -729,19 +1075,19 @@ private fun EmptyTransactionsPlaceholder(isSearchActive: Boolean) {
             Icon(
                 imageVector = if (isSearchActive) Icons.Default.SearchOff else Icons.AutoMirrored.Filled.ReceiptLong,
                 contentDescription = null,
-                tint = Color.LightGray,
+                tint = MaterialTheme.colorScheme.outlineVariant,
                 modifier = Modifier.size(64.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = if (isSearchActive) stringResource(R.string.no_results_found) else stringResource(R.string.no_transactions),
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-/** Renders a grouped + divided list for the search-active case (uses in-memory list). */
+/** Renders a grouped + bordered card list for the search-active case (uses in-memory list). */
 @Composable
 private fun PagedTransactionList(
     transactions: List<Transaction>,
@@ -751,144 +1097,38 @@ private fun PagedTransactionList(
     isSelectionMode: Boolean,
     selectedTransactionIds: Set<String>,
     currencyCode: String,
+    stitch: LedgerStitchColors,
     onTransactionClick: (String) -> Unit,
     onAnomalyClick: (Transaction, TransactionAnomaly) -> Unit = { _, _ -> },
     transactionViewModel: TransactionViewModel
 ) {
     val grouped = remember(transactions) {
-        transactions.groupBy {
-            SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(it.date.toDate())
-        }
+        val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.US)
+        transactions.groupBy { sdf.format(it.date.toDate()) }
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 80.dp, top = 8.dp)
+        contentPadding = PaddingValues(bottom = 32.dp, top = 4.dp)
     ) {
         grouped.forEach { (dateStr, txList) ->
+            val dailyNet = txList.sumOf { tx -> if (tx.type == "income") tx.amount else -tx.amount }
             item(key = "header_$dateStr") {
-                Text(
-                    text = dateStr,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TextGray,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
+                TransactionDateHeader(
+                    dateStr = dateStr,
+                    dailyNetTotal = dailyNet,
+                    currencyCode = currencyCode,
+                    stitch = stitch
                 )
             }
             itemsIndexed(txList, key = { _, tx -> tx.id }) { index, transaction ->
                 val txAnomaly = anomalies[transaction.id]
-                TransactionListItem(
-                    transaction = transaction,
-                    categoryInfo = allCategories.find { it.name.equals(transaction.category, ignoreCase = true) },
-                    anomaly = txAnomaly,
-                    languageCode = languageCode,
-                    onAnomalyClick = txAnomaly?.let { a -> { onAnomalyClick(transaction, a) } },
-                    isSelectionMode = isSelectionMode,
+                GroupedTransactionRowContainer(
+                    isFirst = index == 0,
+                    isLast = index == txList.lastIndex,
+                    isFlagged = txAnomaly != null,
                     isSelected = selectedTransactionIds.contains(transaction.id),
-                    onTransactionClick = {
-                        if (isSelectionMode) transactionViewModel.toggleTransactionSelection(transaction.id)
-                        else onTransactionClick(transaction.id)
-                    },
-                    onTransactionLongClick = {
-                        if (!isSelectionMode) {
-                            transactionViewModel.toggleSelectionMode()
-                            transactionViewModel.toggleTransactionSelection(transaction.id)
-                        }
-                    },
-                    currencyCode = currencyCode
-                )
-                if (index < txList.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Renders a Paging-3-backed grouped list for the normal (non-search) case. */
-@Composable
-private fun PagedTransactionListWithPaging(
-    pagedTransactions: LazyPagingItems<Transaction>,
-    allCategories: List<com.example.moneymanager.data.model.Category>,
-    anomalies: Map<String, TransactionAnomaly> = emptyMap(),
-    languageCode: String = "vi",
-    isSelectionMode: Boolean,
-    selectedTransactionIds: Set<String>,
-    currencyCode: String,
-    onTransactionClick: (String) -> Unit,
-    onAnomalyClick: (Transaction, TransactionAnomaly) -> Unit = { _, _ -> },
-    transactionViewModel: TransactionViewModel
-) {
-    when (pagedTransactions.loadState.refresh) {
-        is LoadState.Loading -> {
-            Box(modifier = Modifier.fillMaxSize()) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-        is LoadState.Error -> {
-            val error = (pagedTransactions.loadState.refresh as LoadState.Error).error
-            Box(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = stringResource(R.string.failed_to_load_format, error.localizedMessage), color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { pagedTransactions.retry() }) { Text(stringResource(R.string.retry)) }
-                }
-            }
-        }
-        else -> {
-            if (pagedTransactions.itemCount == 0) {
-                EmptyTransactionsPlaceholder(isSearchActive = false)
-                return
-            }
-
-            // Pre-compute which indices need a date header (based on currently loaded items)
-            val dateHeaderIndices = remember(pagedTransactions.itemCount) {
-                val headerSet = mutableSetOf<Int>()
-                val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-                var lastDate = ""
-                for (i in 0 until pagedTransactions.itemCount) {
-                    val tx = pagedTransactions.peek(i)
-                    if (tx != null) {
-                        val dateStr = sdf.format(tx.date.toDate())
-                        if (dateStr != lastDate) {
-                            headerSet.add(i)
-                            lastDate = dateStr
-                        }
-                    }
-                }
-                headerSet
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 80.dp, top = 8.dp)
-            ) {
-                items(
-                    count = pagedTransactions.itemCount,
-                    key = { index -> pagedTransactions.peek(index)?.id ?: "placeholder_$index" }
-                ) { index ->
-                    val transaction = pagedTransactions[index] ?: return@items
-
-                    // Date header
-                    if (index in dateHeaderIndices) {
-                        val dateStr = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-                            .format(transaction.date.toDate())
-                        Text(
-                            text = dateStr,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextGray,
-                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                        )
-                    }
-
-                    val txAnomaly = anomalies[transaction.id]
+                    stitch = stitch
+                ) {
                     TransactionListItem(
                         transaction = transaction,
                         categoryInfo = allCategories.find { it.name.equals(transaction.category, ignoreCase = true) },
@@ -907,13 +1147,126 @@ private fun PagedTransactionListWithPaging(
                                 transactionViewModel.toggleTransactionSelection(transaction.id)
                             }
                         },
-                        currencyCode = currencyCode
+                        currencyCode = currencyCode,
+                        stitch = stitch
                     )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                }
+            }
+        }
+    }
+}
+
+/** Renders a Paging-3-backed grouped list for the normal (non-search) case. */
+@Composable
+private fun PagedTransactionListWithPaging(
+    pagedTransactions: LazyPagingItems<Transaction>,
+    allCategories: List<com.example.moneymanager.data.model.Category>,
+    anomalies: Map<String, TransactionAnomaly> = emptyMap(),
+    languageCode: String = "vi",
+    isSelectionMode: Boolean,
+    selectedTransactionIds: Set<String>,
+    currencyCode: String,
+    stitch: LedgerStitchColors,
+    onTransactionClick: (String) -> Unit,
+    onAnomalyClick: (Transaction, TransactionAnomaly) -> Unit = { _, _ -> },
+    transactionViewModel: TransactionViewModel
+) {
+    when (pagedTransactions.loadState.refresh) {
+        is LoadState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize()) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = stitch.primary
+                )
+            }
+        }
+        is LoadState.Error -> {
+            val error = (pagedTransactions.loadState.refresh as LoadState.Error).error
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = stringResource(R.string.failed_to_load_format, error.localizedMessage), color = stitch.error)
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { pagedTransactions.retry() }) { Text(stringResource(R.string.retry)) }
+                }
+            }
+        }
+        else -> {
+            if (pagedTransactions.itemCount == 0) {
+                EmptyTransactionsPlaceholder(isSearchActive = false)
+                return
+            }
+
+            // Pre-compute date boundaries and daily net totals from loaded items
+            val snapshot = pagedTransactions.itemSnapshotList
+            val groupMeta = remember(snapshot) {
+                val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.US)
+                val dateAt = arrayOfNulls<String>(snapshot.size)
+                val netByDate = HashMap<String, Double>()
+                for (i in 0 until snapshot.size) {
+                    val tx = snapshot[i] ?: continue
+                    val d = sdf.format(tx.date.toDate())
+                    dateAt[i] = d
+                    netByDate[d] = (netByDate[d] ?: 0.0) + if (tx.type == "income") tx.amount else -tx.amount
+                }
+                dateAt to netByDate
+            }
+            val (dateAt, netByDate) = groupMeta
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 32.dp, top = 4.dp)
+            ) {
+                items(
+                    count = pagedTransactions.itemCount,
+                    key = { index -> pagedTransactions.peek(index)?.id ?: "placeholder_$index" }
+                ) { index ->
+                    val transaction = pagedTransactions[index] ?: return@items
+                    val dateStr = dateAt.getOrNull(index)
+                        ?: SimpleDateFormat("MMM dd, yyyy", Locale.US).format(transaction.date.toDate())
+                    val prevDate = if (index > 0) dateAt.getOrNull(index - 1) else null
+                    val nextDate = if (index < pagedTransactions.itemCount - 1) dateAt.getOrNull(index + 1) else null
+                    val isFirstInGroup = prevDate != dateStr
+                    val isLastInGroup = nextDate != dateStr
+
+                    if (isFirstInGroup) {
+                        TransactionDateHeader(
+                            dateStr = dateStr,
+                            dailyNetTotal = netByDate[dateStr] ?: 0.0,
+                            currencyCode = currencyCode,
+                            stitch = stitch
+                        )
+                    }
+
+                    val txAnomaly = anomalies[transaction.id]
+                    GroupedTransactionRowContainer(
+                        isFirst = isFirstInGroup,
+                        isLast = isLastInGroup,
+                        isFlagged = txAnomaly != null,
+                        isSelected = selectedTransactionIds.contains(transaction.id),
+                        stitch = stitch
+                    ) {
+                        TransactionListItem(
+                            transaction = transaction,
+                            categoryInfo = allCategories.find { it.name.equals(transaction.category, ignoreCase = true) },
+                            anomaly = txAnomaly,
+                            languageCode = languageCode,
+                            onAnomalyClick = txAnomaly?.let { a -> { onAnomalyClick(transaction, a) } },
+                            isSelectionMode = isSelectionMode,
+                            isSelected = selectedTransactionIds.contains(transaction.id),
+                            onTransactionClick = {
+                                if (isSelectionMode) transactionViewModel.toggleTransactionSelection(transaction.id)
+                                else onTransactionClick(transaction.id)
+                            },
+                            onTransactionLongClick = {
+                                if (!isSelectionMode) {
+                                    transactionViewModel.toggleSelectionMode()
+                                    transactionViewModel.toggleTransactionSelection(transaction.id)
+                                }
+                            },
+                            currencyCode = currencyCode,
+                            stitch = stitch
+                        )
+                    }
                 }
 
                 // Page-load footer spinner
@@ -922,7 +1275,7 @@ private fun PagedTransactionListWithPaging(
                         Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(24.dp).align(Alignment.Center),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = stitch.primary,
                                 strokeWidth = 2.dp
                             )
                         }
@@ -936,12 +1289,13 @@ private fun PagedTransactionListWithPaging(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchTopAppBar(
+private fun SearchTopAppBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     isFilterActive: Boolean = false,
-    onFilterClick: () -> Unit = {}
+    onFilterClick: () -> Unit = {},
+    stitch: LedgerStitchColors
 ) {
     TopAppBar(
         title = {
@@ -957,12 +1311,12 @@ fun SearchTopAppBar(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent
                 ),
-                textStyle = LocalTextStyle.current.copy(fontSize = 18.sp)
+                textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, color = stitch.onSurface)
             )
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = stitch.onSurface)
             }
         },
         actions = {
@@ -970,120 +1324,172 @@ fun SearchTopAppBar(
                 BadgedBox(
                     badge = {
                         if (isFilterActive) {
-                            Badge { Text("!") }
+                            Badge(containerColor = stitch.primary) { Text("!") }
                         }
                     }
                 ) {
-                    Icon(Icons.Default.FilterList, contentDescription = "Filter")
+                    Icon(Icons.Default.Tune, contentDescription = "Filter", tint = stitch.onSurface)
                 }
             }
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, "Clear")
+                    Icon(Icons.Default.Close, "Clear", tint = stitch.onSurface)
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = stitch.screenSurface)
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionTopAppBar(
+private fun SelectionTopAppBar(
     selectedCount: Int,
     totalCount: Int,
+    stitch: LedgerStitchColors,
     onClose: () -> Unit,
-    onSelectAll: () -> Unit
+    onSelectAll: () -> Unit,
+    onDeleteSelected: () -> Unit
 ) {
     TopAppBar(
-        title = { Text(stringResource(R.string.selected_count_format, selectedCount)) },
+        title = {
+            Text(
+                text = stringResource(R.string.selected_count_format, selectedCount),
+                color = stitch.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+        },
         navigationIcon = {
-            IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close") }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, "Close", tint = stitch.onSurface)
+            }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
                 Icon(
-                    if (selectedCount == totalCount && totalCount > 0) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
-                    "Select All"
+                    imageVector = if (selectedCount == totalCount && totalCount > 0) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                    contentDescription = "Select All",
+                    tint = stitch.primary
                 )
             }
+            if (selectedCount > 0) {
+                IconButton(onClick = onDeleteSelected) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.delete),
+                        tint = stitch.error
+                    )
+                }
+            }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = stitch.successContainer)
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransactionFilters(
+private fun TransactionFilters(
     selectedType: String,
     onTypeSelected: (String) -> Unit,
     selectedMonth: String,
     onMonthSelected: (String) -> Unit,
-    months: List<String>
+    months: List<String>,
+    stitch: LedgerStitchColors
 ) {
     var isMonthExpanded by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val options = listOf("all" to stringResource(R.string.all), "income" to stringResource(R.string.income), "expense" to stringResource(R.string.expense))
+            val options = listOf(
+                "all" to stringResource(R.string.all),
+                "income" to stringResource(R.string.income),
+                "expense" to stringResource(R.string.expense)
+            )
             options.forEach { (id, label) ->
                 val isSelected = selectedType == id
                 Surface(
                     shape = CircleShape,
-                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    color = if (isSelected) stitch.primary else stitch.cardSurface,
+                    border = if (isSelected) null else BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.50f)),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
+                        .defaultMinSize(minHeight = 36.dp)
+                        .clip(CircleShape)
                         .clickable { onTypeSelected(id) }
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = label,
-                            fontSize = 14.sp,
-                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) stitch.onPrimary else stitch.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            ExposedDropdownMenuBox(
-                expanded = isMonthExpanded,
-                onExpandedChange = { isMonthExpanded = it }
+        ExposedDropdownMenuBox(
+            expanded = isMonthExpanded,
+            onExpandedChange = { isMonthExpanded = it }
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = stitch.cardSurface,
+                border = BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.50f)),
+                modifier = Modifier
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                    .defaultMinSize(minHeight = 36.dp)
+                    .clip(CircleShape)
+                    .clickable { isMonthExpanded = true }
             ) {
                 Row(
-                    modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                        .clickable { isMonthExpanded = true }
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = selectedMonth,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = TextPrimary
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = stitch.onSurface,
+                        maxLines = 1
                     )
-                    Icon(Icons.Default.KeyboardArrowDown, null, tint = TextGray)
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = stitch.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
-                ExposedDropdownMenu(
-                    expanded = isMonthExpanded,
-                    onDismissRequest = { isMonthExpanded = false }
-                ) {
-                    months.forEach { month ->
-                        DropdownMenuItem(
-                            text = { Text(month) },
-                            onClick = {
-                                onMonthSelected(month)
-                                isMonthExpanded = false
-                            }
-                        )
-                    }
+            }
+            ExposedDropdownMenu(
+                expanded = isMonthExpanded,
+                onDismissRequest = { isMonthExpanded = false }
+            ) {
+                months.forEach { month ->
+                    DropdownMenuItem(
+                        text = { Text(month) },
+                        onClick = {
+                            onMonthSelected(month)
+                            isMonthExpanded = false
+                        }
+                    )
                 }
             }
         }
@@ -1092,7 +1498,7 @@ fun TransactionFilters(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TransactionListItem(
+private fun TransactionListItem(
     transaction: Transaction,
     categoryInfo: com.example.moneymanager.data.model.Category?,
     onTransactionClick: () -> Unit,
@@ -1100,24 +1506,38 @@ fun TransactionListItem(
     isSelected: Boolean,
     onTransactionLongClick: () -> Unit,
     currencyCode: String,
+    stitch: LedgerStitchColors,
     anomaly: TransactionAnomaly? = null,
     languageCode: String = "vi",
     onAnomalyClick: (() -> Unit)? = null
 ) {
+    val isIncome = transaction.type == "income"
+    val isFlagged = anomaly != null
     val customColorHex = categoryInfo?.colorHex ?: ""
     val customColor = if (customColorHex.isNotBlank()) {
         try { Color(android.graphics.Color.parseColor(customColorHex)) } catch (e: Exception) { null }
     } else null
 
+    val iconTileColor = when {
+        isFlagged -> stitch.errorContainer
+        customColor != null -> customColor.copy(alpha = 0.14f)
+        isIncome -> stitch.successContainer
+        else -> stitch.containerLow
+    }
+    val iconTintColor = when {
+        isFlagged -> stitch.onErrorContainer
+        customColor != null -> customColor
+        else -> stitch.primary
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
             .combinedClickable(
                 onClick = onTransactionClick,
                 onLongClick = onTransactionLongClick
             )
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1125,54 +1545,60 @@ fun TransactionListItem(
             Checkbox(
                 checked = isSelected,
                 onCheckedChange = { onTransactionClick() },
-                colors = CheckboxDefaults.colors(checkedColor = MediumGreen)
+                colors = CheckboxDefaults.colors(checkedColor = stitch.primary)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
         }
 
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(
-                    customColor?.copy(alpha = 0.15f) ?: if (transaction.type == "income") Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-                ),
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(iconTileColor),
             contentAlignment = Alignment.Center
         ) {
             if (categoryInfo?.iconName != null && categoryInfo.iconName.isNotBlank()) {
-                Text(text = categoryInfo.iconName, fontSize = 20.sp)
+                Text(text = categoryInfo.iconName, fontSize = 18.sp)
             } else {
                 Icon(
-                    imageVector = if (transaction.type == "income") Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                    imageVector = resolveTransactionIcon(
+                        category = transaction.category,
+                        description = transaction.description,
+                        type = transaction.type
+                    ),
                     contentDescription = null,
-                    tint = customColor ?: if (transaction.type == "income") Color(0xFF4CAF50) else Color(0xFFF44336),
-                    modifier = Modifier.size(24.dp)
+                    tint = iconTintColor,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = transaction.category,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = stitch.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             if (transaction.description.isNotEmpty()) {
                 Text(
                     text = transaction.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = stitch.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
             if (anomaly != null && onAnomalyClick != null) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 AnomalyBadgePill(
                     anomaly = anomaly,
                     languageCode = languageCode,
@@ -1181,12 +1607,17 @@ fun TransactionListItem(
             }
         }
 
+        Spacer(modifier = Modifier.width(12.dp))
+
         Text(
-            text = (if (transaction.type == "income") "+" else "-") +
-                    transaction.amount.toCurrencyString(currencyCode),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (transaction.type == "income") Color(0xFF4CAF50) else Color(0xFFE53935)
+            text = (if (isIncome) "+" else "-") +
+                transaction.amount.toCurrencyString(currencyCode),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                fontFeatureSettings = "tnum"
+            ),
+            color = if (isIncome) stitch.primary else stitch.error
         )
     }
 }
@@ -1213,11 +1644,13 @@ fun AdvancedFilterBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
@@ -1250,7 +1683,7 @@ fun AdvancedFilterBottomSheet(
                 text = stringResource(R.string.category),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -1281,7 +1714,7 @@ fun AdvancedFilterBottomSheet(
                 text = stringResource(R.string.filter_amount_range) + " ($currencyCode)",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -1314,7 +1747,7 @@ fun AdvancedFilterBottomSheet(
                     text = stringResource(R.string.category),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(
@@ -1352,7 +1785,7 @@ fun AdvancedFilterBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .defaultMinSize(minHeight = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MediumGreen)
             ) {
@@ -1365,16 +1798,18 @@ fun AdvancedFilterBottomSheet(
 // ─── Recurring Transactions Composables ──────────────────────────────────────────
 
 @Composable
-fun SegmentedTabSelector(
+private fun SegmentedTabSelector(
     selectedTab: String,
-    onTabSelected: (String) -> Unit
+    onTabSelected: (String) -> Unit,
+    stitch: LedgerStitchColors
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFF1F3F4)
+        color = stitch.containerLow,
+        border = BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.30f))
     ) {
         Row(
             modifier = Modifier
@@ -1382,15 +1817,14 @@ fun SegmentedTabSelector(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Tab 1: Regular Transactions
             val isTransactions = selectedTab == "transactions"
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .height(40.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { onTabSelected("transactions") },
-                color = if (isTransactions) Color.White else Color.Transparent,
+                color = if (isTransactions) stitch.cardSurface else Color.Transparent,
                 shadowElevation = if (isTransactions) 2.dp else 0.dp,
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -1402,28 +1836,27 @@ fun SegmentedTabSelector(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                         contentDescription = null,
-                        tint = if (isTransactions) MediumGreen else TextGray,
+                        tint = if (isTransactions) stitch.primary else stitch.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.tab_transactions),
-                        fontWeight = if (isTransactions) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isTransactions) MediumGreen else TextGray,
-                        fontSize = 14.sp
+                        fontWeight = if (isTransactions) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isTransactions) stitch.primary else stitch.onSurfaceVariant,
+                        fontSize = 13.sp
                     )
                 }
             }
 
-            // Tab 2: Recurring Transactions
             val isRecurring = selectedTab == "recurring"
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .height(40.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { onTabSelected("recurring") },
-                color = if (isRecurring) Color.White else Color.Transparent,
+                color = if (isRecurring) stitch.cardSurface else Color.Transparent,
                 shadowElevation = if (isRecurring) 2.dp else 0.dp,
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -1433,17 +1866,17 @@ fun SegmentedTabSelector(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Repeat,
+                        imageVector = Icons.Default.Autorenew,
                         contentDescription = null,
-                        tint = if (isRecurring) MediumGreen else TextGray,
+                        tint = if (isRecurring) stitch.primary else stitch.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.tab_recurring),
-                        fontWeight = if (isRecurring) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isRecurring) MediumGreen else TextGray,
-                        fontSize = 14.sp
+                        fontWeight = if (isRecurring) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isRecurring) stitch.primary else stitch.onSurfaceVariant,
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -1452,7 +1885,7 @@ fun SegmentedTabSelector(
 }
 
 @Composable
-fun RecurringTransactionsTabContent(
+private fun RecurringTransactionsTabContent(
     uiState: RecurringUiState,
     allCategories: List<Category>,
     currencyCode: String,
@@ -1461,17 +1894,19 @@ fun RecurringTransactionsTabContent(
     onToggleActive: (id: String, active: Boolean) -> Unit,
     onEdit: (RecurringTransaction) -> Unit,
     onDelete: (RecurringTransaction) -> Unit,
-    onAddNew: () -> Unit
+    onAddNew: () -> Unit,
+    onProcessDue: () -> Unit,
+    stitch: LedgerStitchColors
 ) {
     when (uiState) {
         is RecurringUiState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MediumGreen)
+                CircularProgressIndicator(color = stitch.primary)
             }
         }
         is RecurringUiState.Error -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = uiState.message, color = MaterialTheme.colorScheme.error)
+                Text(text = uiState.message, color = stitch.error)
             }
         }
         is RecurringUiState.Success -> {
@@ -1490,45 +1925,101 @@ fun RecurringTransactionsTabContent(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp)
                 ) {
                     // Summary card at the top
                     item {
                         RecurringCommitmentCard(
                             items = items,
-                            currencyCode = currencyCode
+                            currencyCode = currencyCode,
+                            stitch = stitch
                         )
                     }
 
-                    // Filter chips: All, Expense, Income
+                    // Filter chips + Quick Actions row
                     item {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val filterOptions = listOf(
-                                "all" to stringResource(R.string.filter_all),
-                                "expense" to stringResource(R.string.expense),
-                                "income" to stringResource(R.string.income)
-                            )
-                            filterOptions.forEach { (key, label) ->
-                                val isSelected = selectedTypeFilter == key
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { onTypeFilterSelected(key) },
-                                    label = {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val filterOptions = listOf(
+                                    "all" to stringResource(R.string.filter_all),
+                                    "expense" to stringResource(R.string.expense),
+                                    "income" to stringResource(R.string.income)
+                                )
+                                filterOptions.forEach { (key, label) ->
+                                    val isSelected = selectedTypeFilter == key
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (isSelected) stitch.primary else stitch.cardSurface,
+                                        border = if (isSelected) null else BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.50f)),
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable { onTypeFilterSelected(key) }
+                                    ) {
                                         Text(
                                             text = label,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) stitch.onPrimary else stitch.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                         )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MediumGreen.copy(alpha = 0.15f),
-                                        selectedLabelColor = MediumGreen
-                                    )
-                                )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Surface(
+                                    onClick = onProcessDue,
+                                    shape = CircleShape,
+                                    color = stitch.cardSurface,
+                                    border = BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.50f))
+                                ) {
+                                    Box(
+                                        modifier = Modifier.size(34.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Sync,
+                                            contentDescription = "Process Due Items",
+                                            tint = stitch.primary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    onClick = onAddNew,
+                                    shape = CircleShape,
+                                    color = stitch.primary
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = stringResource(R.string.add_recurring),
+                                            tint = stitch.onPrimary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.add_recurring),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = stitch.onPrimary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1543,7 +2034,7 @@ fun RecurringTransactionsTabContent(
                             ) {
                                 Text(
                                     text = stringResource(R.string.no_recurring_transactions),
-                                    color = TextGray,
+                                    color = stitch.onSurfaceVariant,
                                     fontSize = 14.sp
                                 )
                             }
@@ -1568,9 +2059,10 @@ fun RecurringTransactionsTabContent(
 }
 
 @Composable
-fun RecurringCommitmentCard(
+private fun RecurringCommitmentCard(
     items: List<RecurringTransaction>,
-    currencyCode: String
+    currencyCode: String,
+    stitch: LedgerStitchColors
 ) {
     val activeItems = items.filter { it.isActive }
     val monthlyExpense = remember(activeItems) {
@@ -1596,10 +2088,10 @@ fun RecurringCommitmentCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, Color(0xFFEFEFEF))
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = stitch.cardSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, stitch.outlineVariant.copy(alpha = 0.40f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1610,15 +2102,15 @@ fun RecurringCommitmentCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MediumGreen.copy(alpha = 0.12f)),
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(stitch.successContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Repeat,
+                            imageVector = Icons.Default.Autorenew,
                             contentDescription = null,
-                            tint = MediumGreen,
+                            tint = stitch.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1627,17 +2119,17 @@ fun RecurringCommitmentCard(
                         text = stringResource(R.string.recurring_summary),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = stitch.onSurface
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MediumGreen.copy(alpha = 0.12f)
+                    shape = CircleShape,
+                    color = stitch.successContainer
                 ) {
                     Text(
                         text = stringResource(R.string.active_count_format, activeItems.size),
-                        color = MediumGreen,
+                        color = stitch.primary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1645,20 +2137,19 @@ fun RecurringCommitmentCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = Color(0xFFF5F5F5), thickness = 1.dp)
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(color = stitch.outlineVariant.copy(alpha = 0.30f), thickness = 0.8.dp)
             Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Monthly Expense
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.recurring_expense_monthly),
                         fontSize = 12.sp,
-                        color = TextGray,
+                        color = stitch.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -1666,16 +2157,16 @@ fun RecurringCommitmentCard(
                         text = if (monthlyExpense > 0) "- " + monthlyExpense.toCurrencyString(currencyCode) else 0.0.toCurrencyString(currencyCode),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE53935)
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        color = stitch.error
                     )
                 }
 
-                // Monthly Income
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     Text(
                         text = stringResource(R.string.recurring_income_monthly),
                         fontSize = 12.sp,
-                        color = TextGray,
+                        color = stitch.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -1683,7 +2174,8 @@ fun RecurringCommitmentCard(
                         text = if (monthlyIncome > 0) "+ " + monthlyIncome.toCurrencyString(currencyCode) else 0.0.toCurrencyString(currencyCode),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        color = stitch.primary
                     )
                 }
             }
@@ -1718,19 +2210,20 @@ fun RecurringItemCard(
         RecurringFrequency.YEARLY -> stringResource(R.string.frequency_yearly)
     }
 
+    val isDark = MoneyTheme.colors.isDark
     val freqColor = when (item.frequency) {
-        RecurringFrequency.DAILY -> Color(0xFFE65100) to Color(0xFFFFF3E0)
-        RecurringFrequency.WEEKLY -> Color(0xFF1565C0) to Color(0xFFE3F2FD)
-        RecurringFrequency.MONTHLY -> Color(0xFF6A1B9A) to Color(0xFFF3E5F5)
-        RecurringFrequency.YEARLY -> Color(0xFF2E7D32) to Color(0xFFE8F5E9)
+        RecurringFrequency.DAILY -> if (isDark) Color(0xFFFFB74D) to Color(0xFF332613) else Color(0xFFE65100) to Color(0xFFFFF3E0)
+        RecurringFrequency.WEEKLY -> if (isDark) Color(0xFF64B5F6) to Color(0xFF132536) else Color(0xFF1565C0) to Color(0xFFE3F2FD)
+        RecurringFrequency.MONTHLY -> if (isDark) Color(0xFFCE93D8) to Color(0xFF2B1C30) else Color(0xFF6A1B9A) to Color(0xFFF3E5F5)
+        RecurringFrequency.YEARLY -> if (isDark) Color(0xFF81C784) to Color(0xFF143322) else Color(0xFF2E7D32) to Color(0xFFE8F5E9)
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, if (item.isActive) Color(0xFFEEEEEE) else Color(0xFFF5F5F5))
+        border = BorderStroke(1.dp, if (item.isActive) MoneyTheme.colors.subtleBorder else MoneyTheme.colors.divider)
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -1746,7 +2239,7 @@ fun RecurringItemCard(
                         .clip(CircleShape)
                         .background(
                             customColor?.copy(alpha = 0.15f)
-                                ?: if (isExpense) Color(0xFFFFEBEE) else Color(0xFFE8F5E9)
+                                ?: if (isExpense) MoneyTheme.colors.expenseContainer else MoneyTheme.colors.incomeContainer
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1754,10 +2247,14 @@ fun RecurringItemCard(
                         Text(text = categoryInfo.iconName, fontSize = 20.sp)
                     } else {
                         Icon(
-                            imageVector = if (isExpense) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                            imageVector = resolveTransactionIcon(
+                                category = item.category,
+                                description = "${item.title} ${item.description}",
+                                type = item.type
+                            ),
                             contentDescription = null,
-                            tint = customColor ?: if (isExpense) Color(0xFFE53935) else Color(0xFF4CAF50),
-                            modifier = Modifier.size(24.dp)
+                            tint = customColor ?: if (isExpense) MoneyTheme.colors.expenseColor else MoneyTheme.colors.incomeColor,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -1769,7 +2266,7 @@ fun RecurringItemCard(
                         text = item.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (item.isActive) TextPrimary else TextGray,
+                        color = if (item.isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1783,9 +2280,9 @@ fun RecurringItemCard(
                         Text(
                             text = item.category.ifBlank { stringResource(R.string.all) },
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(text = "•", color = TextGray, fontSize = 11.sp)
+                        Text(text = "•", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         // Frequency badge
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -1807,35 +2304,38 @@ fun RecurringItemCard(
                     text = (if (isExpense) "-" else "+") + item.amount.toCurrencyString(currencyCode),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (!item.isActive) TextGray else if (isExpense) Color(0xFFE53935) else Color(0xFF4CAF50)
+                    color = if (!item.isActive) MaterialTheme.colorScheme.onSurfaceVariant else if (isExpense) MoneyTheme.colors.expenseColor else MoneyTheme.colors.incomeColor
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = Color(0xFFF8F9FA), thickness = 1.dp)
+            HorizontalDivider(color = MoneyTheme.colors.divider, thickness = 1.dp)
             Spacer(modifier = Modifier.height(8.dp))
 
             // Bottom row: Next due date + Actions (Edit, Delete, Switch)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Schedule,
                         contentDescription = null,
-                        tint = TextGray,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = stringResource(R.string.next_due_format, nextDateFormatted),
                         fontSize = 12.sp,
-                        color = TextGray,
-                        fontWeight = FontWeight.Medium
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -1850,7 +2350,7 @@ fun RecurringItemCard(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit",
-                            tint = TextGray,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1862,7 +2362,7 @@ fun RecurringItemCard(
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
                             contentDescription = "Delete",
-                            tint = Color(0xFFE53935),
+                            tint = MoneyTheme.colors.expenseColor,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1876,7 +2376,7 @@ fun RecurringItemCard(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = MediumGreen,
                             uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = Color(0xFFCFD8DC)
+                            uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier.scale(0.85f)
                     )
@@ -1919,7 +2419,7 @@ fun EmptyRecurringView(onAddNew: () -> Unit) {
                 text = stringResource(R.string.recurring_empty_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -1927,7 +2427,7 @@ fun EmptyRecurringView(onAddNew: () -> Unit) {
             Text(
                 text = stringResource(R.string.recurring_empty_desc),
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp)
             )
@@ -2000,12 +2500,14 @@ fun AddEditRecurringBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
@@ -2020,10 +2522,10 @@ fun AddEditRecurringBottomSheet(
                     else stringResource(R.string.add_recurring),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Close", tint = TextGray)
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -2035,7 +2537,7 @@ fun AddEditRecurringBottomSheet(
                     .fillMaxWidth()
                     .height(46.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF1F3F4)
+                color = MoneyTheme.colors.neutralChipBg
             ) {
                 Row(modifier = Modifier.padding(4.dp)) {
                     // Expense button
@@ -2051,7 +2553,7 @@ fun AddEditRecurringBottomSheet(
                                     selectedCategoryName = newFirst
                                 }
                             },
-                        color = if (isExpense) Color.White else Color.Transparent,
+                        color = if (isExpense) MaterialTheme.colorScheme.surface else Color.Transparent,
                         shadowElevation = if (isExpense) 2.dp else 0.dp,
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -2059,7 +2561,7 @@ fun AddEditRecurringBottomSheet(
                             Text(
                                 text = stringResource(R.string.expense),
                                 fontWeight = if (isExpense) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isExpense) Color(0xFFE53935) else TextGray,
+                                color = if (isExpense) MoneyTheme.colors.expenseColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 14.sp
                             )
                         }
@@ -2078,7 +2580,7 @@ fun AddEditRecurringBottomSheet(
                                     selectedCategoryName = newFirst
                                 }
                             },
-                        color = if (!isExpense) Color.White else Color.Transparent,
+                        color = if (!isExpense) MaterialTheme.colorScheme.surface else Color.Transparent,
                         shadowElevation = if (!isExpense) 2.dp else 0.dp,
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -2086,7 +2588,7 @@ fun AddEditRecurringBottomSheet(
                             Text(
                                 text = stringResource(R.string.income),
                                 fontWeight = if (!isExpense) FontWeight.Bold else FontWeight.Medium,
-                                color = if (!isExpense) Color(0xFF4CAF50) else TextGray,
+                                color = if (!isExpense) MoneyTheme.colors.incomeColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 14.sp
                             )
                         }
@@ -2136,7 +2638,7 @@ fun AddEditRecurringBottomSheet(
                 text = stringResource(R.string.category),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(
@@ -2147,8 +2649,8 @@ fun AddEditRecurringBottomSheet(
                     val isSelected = cat.name.equals(selectedCategoryName, ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MediumGreen.copy(alpha = 0.15f) else Color(0xFFF5F7F8),
-                        border = if (isSelected) BorderStroke(1.5.dp, MediumGreen) else null,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MoneyTheme.colors.neutralChipBg,
+                        border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { selectedCategoryName = cat.name }
@@ -2165,7 +2667,7 @@ fun AddEditRecurringBottomSheet(
                                 text = cat.name,
                                 fontSize = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) MediumGreen else TextPrimary
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -2179,44 +2681,14 @@ fun AddEditRecurringBottomSheet(
                 text = stringResource(R.string.frequency),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                RecurringFrequency.entries.forEach { freq ->
-                    val isSelected = selectedFrequency == freq
-                    val label = when (freq) {
-                        RecurringFrequency.DAILY -> stringResource(R.string.frequency_daily)
-                        RecurringFrequency.WEEKLY -> stringResource(R.string.frequency_weekly)
-                        RecurringFrequency.MONTHLY -> stringResource(R.string.frequency_monthly)
-                        RecurringFrequency.YEARLY -> stringResource(R.string.frequency_yearly)
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) MediumGreen else Color(0xFFF5F7F8),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { selectedFrequency = freq }
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else TextPrimary
-                            )
-                        }
-                    }
-                }
-            }
+            com.example.moneymanager.ui.components.RecurringFrequencySelector(
+                selectedFrequency = selectedFrequency,
+                onFrequencySelected = { selectedFrequency = it },
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface
+            )
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -2258,11 +2730,11 @@ fun AddEditRecurringBottomSheet(
                 enabled = isValid,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .defaultMinSize(minHeight = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MediumGreen,
-                    disabledContainerColor = Color(0xFFCFD8DC)
+                    disabledContainerColor = MaterialTheme.colorScheme.outlineVariant
                 )
             ) {
                 Text(
@@ -2274,4 +2746,4 @@ fun AddEditRecurringBottomSheet(
             }
         }
     }
-}
+}

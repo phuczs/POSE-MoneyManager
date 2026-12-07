@@ -94,11 +94,21 @@ data class BudgetWithProgress(
             return if (daysRemaining > 0) (remaining / daysRemaining).coerceAtLeast(0.0) else 0.0
         }
 
-    /** Projected overspend amount by end of period based on current burn rate. Returns 0.0 if on track. */
+    /** Projected overspend amount by end of period based on current burn rate. Returns 0.0 if on track or too early in period. */
     val projectedOverspend: Double
         get() {
-            val daysElapsed = ((System.currentTimeMillis() - budget.startDate) / MS_PER_DAY).toInt().coerceAtLeast(1)
-            val totalDays = ((budget.endDate - budget.startDate) / MS_PER_DAY).toInt().coerceAtLeast(1)
+            if (spentAmount > budget.effectiveAmount) {
+                return (spentAmount - budget.effectiveAmount).coerceAtLeast(0.0)
+            }
+            val now = System.currentTimeMillis()
+            val totalMs = (budget.endDate - budget.startDate).coerceAtLeast(MS_PER_DAY)
+            val elapsedMs = (now - budget.startDate).coerceAtLeast(0L)
+            // Avoid day-1 false spikes (e.g. a single recurring bill on day 1 projecting 30x monthly overspend)
+            val hasMinimumSample = elapsedMs >= 2 * MS_PER_DAY || elapsedMs >= (totalMs * 0.1).toLong()
+            if (!hasMinimumSample || spentAmount <= 0.0) return 0.0
+
+            val daysElapsed = (elapsedMs.toDouble() / MS_PER_DAY).coerceAtLeast(1.0)
+            val totalDays = (totalMs.toDouble() / MS_PER_DAY).coerceAtLeast(1.0)
             val projectedTotal = (spentAmount / daysElapsed) * totalDays
             return (projectedTotal - budget.effectiveAmount).coerceAtLeast(0.0)
         }

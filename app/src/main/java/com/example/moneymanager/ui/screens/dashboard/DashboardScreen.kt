@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource // [QUAN TRỌNG]
 import com.example.moneymanager.R // [QUAN TRỌNG]
@@ -49,15 +50,13 @@ import com.example.moneymanager.ui.screens.dashboard.components.SubscriptionDete
 import com.example.moneymanager.ui.screens.dashboard.components.SubscriptionHunterBanner
 import com.example.moneymanager.ui.screens.dashboard.components.WeeklyDigestBottomSheet
 import com.example.moneymanager.ui.screens.dashboard.components.WeeklyDigestEntryCard
-import com.example.moneymanager.ui.theme.BackgroundGray
-import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.TransactionViewModel
 import com.example.moneymanager.ui.viewmodel.BudgetViewModel
 import com.example.moneymanager.ui.viewmodel.AiInsightViewModel
 import com.example.moneymanager.ui.viewmodel.InsightUiState
 import com.example.moneymanager.ui.viewmodel.ProactiveCoachViewModel
+import com.example.moneymanager.ui.viewmodel.NotificationsViewModel
 import com.example.moneymanager.ui.viewmodel.SavingsAndSubscriptionViewModel
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -79,6 +78,7 @@ fun DashboardScreen(
     onNavigateToBudgets: () -> Unit,
     onNavigateToChat: () -> Unit,
     onNavigateToFinancialDna: () -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {},
     onTransactionClick: (String) -> Unit,
     openWeeklyDigestOnStart: Boolean = false,
     onConsumeWeeklyDigestFlag: () -> Unit = {},
@@ -87,7 +87,8 @@ fun DashboardScreen(
     budgetViewModel: BudgetViewModel = hiltViewModel(),
     aiInsightViewModel: AiInsightViewModel = hiltViewModel(),
     proactiveCoachViewModel: ProactiveCoachViewModel = hiltViewModel(),
-    savingsAndSubscriptionViewModel: SavingsAndSubscriptionViewModel = hiltViewModel()
+    savingsAndSubscriptionViewModel: SavingsAndSubscriptionViewModel = hiltViewModel(),
+    notificationsViewModel: NotificationsViewModel = hiltViewModel()
 ) {
     val currentUser by authViewModel.currentUser.collectAsState(initial = null)
     val transactionsState by transactionViewModel.transactionsState.collectAsState()
@@ -127,7 +128,8 @@ fun DashboardScreen(
     val currentLanguage by authViewModel.currentLanguage.collectAsState()
     val dashboardWidgetsOrder by authViewModel.dashboardWidgetsOrder.collectAsState()
     val dailyVelocityReport by budgetViewModel.dailyVelocityReport.collectAsState()
-    val currencyCode = if (currentLanguage == "vi") "VND" else "USD"
+    val unreadNotificationCount by notificationsViewModel.unreadCount.collectAsStateWithLifecycle()
+    val currencyCode by authViewModel.selectedCurrency.collectAsState()
 
     LaunchedEffect(Unit) {
         transactionViewModel.loadAllTransactions()
@@ -135,20 +137,29 @@ fun DashboardScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray ,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
+            contentAlignment = Alignment.TopCenter
         ) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxSize()
+            ) {
             // 1. Emerald Header with Balance (Đã bỏ nút Chat ở đây)
             item {
                 DashboardHeader(
                     user = currentUser,
                     transactionsState = transactionsState,
                     onProfileClick = onNavigateToProfile,
+                    onNotificationsClick = onNavigateToNotifications,
+                    unreadNotificationCount = unreadNotificationCount,
                     currencyCode = currencyCode
                 )
             }
@@ -265,7 +276,7 @@ fun DashboardScreen(
                                     text = stringResource(R.string.recent_transactions),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = stringResource(R.string.see_all),
@@ -313,6 +324,7 @@ fun DashboardScreen(
 
             item { Spacer(modifier = Modifier.height(80.dp)) }
         }
+        }
     }
 
     if (showWeeklyDigestSheet) {
@@ -348,7 +360,9 @@ fun DashboardHeader(
     user: com.example.moneymanager.data.model.User?,
     transactionsState: TransactionViewModel.TransactionsState,
     onProfileClick: () -> Unit,
-    currencyCode: String
+    currencyCode: String,
+    onNotificationsClick: () -> Unit = {},
+    unreadNotificationCount: Int = 0
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val sharedPrefs = remember { context.getSharedPreferences("dashboard_settings", android.content.Context.MODE_PRIVATE) }
@@ -379,23 +393,22 @@ fun DashboardHeader(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(340.dp) // Adjusted height for toggle pill
+        modifier = Modifier.fillMaxWidth()
     ) {
-        // Curved Green Background
+        // Curved Green Background adapts automatically with Balance Card height
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(270.dp)
+                .matchParentSize()
+                .padding(bottom = 56.dp)
                 .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(MediumGreen)
+                .background(MoneyTheme.colors.headerBackground)
         )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 48.dp, start = 24.dp, end = 24.dp)
+                .statusBarsPadding()
+                .padding(top = 12.dp, start = 20.dp, end = 20.dp, bottom = 4.dp)
         ) {
             // Top Row: Greeting & Profile
             Row(
@@ -403,7 +416,7 @@ fun DashboardHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.welcome_back),
                         style = MaterialTheme.typography.bodyMedium,
@@ -413,23 +426,63 @@ fun DashboardHeader(
                         text = user?.displayName ?: stringResource(R.string.no_name),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.2f))
-                        .clickable { onProfileClick() },
-                    contentAlignment = Alignment.Center
+                Spacer(modifier = Modifier.width(12.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = user?.displayName?.firstOrNull()?.toString()?.uppercase() ?: "U",
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        fontSize = 20.sp
-                    )
+                    BadgedBox(
+                        badge = {
+                            if (unreadNotificationCount > 0) {
+                                Badge(
+                                    containerColor = MoneyTheme.colors.expenseColor,
+                                    contentColor = Color.White
+                                ) {
+                                    Text(
+                                        text = if (unreadNotificationCount > 99) "99+" else "$unreadNotificationCount",
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.2f))
+                                .clickable { onNotificationsClick() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Notifications,
+                                contentDescription = stringResource(R.string.notifications_title),
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.2f))
+                            .clickable { onProfileClick() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = user?.displayName?.firstOrNull()?.toString()?.uppercase() ?: "U",
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 20.sp
+                        )
+                    }
                 }
             }
 
@@ -439,7 +492,7 @@ fun DashboardHeader(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
             ) {
                 Column(
@@ -450,14 +503,14 @@ fun DashboardHeader(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(BackgroundGray)
+                            .background(MoneyTheme.colors.subtleSurface)
                             .padding(3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isMonthlyView) MediumGreen else Color.Transparent)
+                                .background(if (isMonthlyView) MaterialTheme.colorScheme.primary else Color.Transparent)
                                 .clickable {
                                     isMonthlyView = true
                                     sharedPrefs.edit().putBoolean("balance_monthly_view", true).apply()
@@ -468,7 +521,7 @@ fun DashboardHeader(
                                 text = stringResource(R.string.view_this_month),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (isMonthlyView) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isMonthlyView) Color.White else TextGray
+                                    color = if (isMonthlyView) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -476,7 +529,7 @@ fun DashboardHeader(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (!isMonthlyView) MediumGreen else Color.Transparent)
+                                .background(if (!isMonthlyView) MaterialTheme.colorScheme.primary else Color.Transparent)
                                 .clickable {
                                     isMonthlyView = false
                                     sharedPrefs.edit().putBoolean("balance_monthly_view", false).apply()
@@ -487,7 +540,7 @@ fun DashboardHeader(
                                 text = stringResource(R.string.view_all_time),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (!isMonthlyView) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (!isMonthlyView) Color.White else TextGray
+                                    color = if (!isMonthlyView) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -498,7 +551,7 @@ fun DashboardHeader(
                     Text(
                         text = stringResource(if (isMonthlyView) R.string.balance_this_month else R.string.balance_all_time),
                         style = MaterialTheme.typography.labelMedium,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     val income = displayTransactions.filter { it.type == "income" }.sumOf { it.amount }
@@ -509,7 +562,7 @@ fun DashboardHeader(
                         text = balanceAmount.toCurrencyString(currencyCode),
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
@@ -517,22 +570,24 @@ fun DashboardHeader(
                     // Income vs Expense Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         FinanceIndicator(
                             label = stringResource(R.string.income),
                             amount = income.toCurrencyString(currencyCode),
                             icon = Icons.Default.ArrowUpward,
-                            color = Color(0xFF4CAF50),
-                            bgColor = Color(0xFFE8F5E9)
+                            color = MoneyTheme.colors.incomeColor,
+                            bgColor = MoneyTheme.colors.incomeContainer,
+                            modifier = Modifier.weight(1f)
                         )
 
                         FinanceIndicator(
                             label = stringResource(R.string.expenses),
                             amount = expense.toCurrencyString(currencyCode),
                             icon = Icons.Default.ArrowDownward,
-                            color = Color(0xFFF44336),
-                            bgColor = Color(0xFFFFEBEE)
+                            color = MoneyTheme.colors.expenseColor,
+                            bgColor = MoneyTheme.colors.expenseContainer,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -547,26 +602,35 @@ fun FinanceIndicator(
     amount: String,
     icon: ImageVector,
     color: Color,
-    bgColor: Color
+    bgColor: Color,
+    modifier: Modifier = Modifier
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(38.dp)
                 .clip(CircleShape)
                 .background(bgColor),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(text = label, style = MaterialTheme.typography.labelMedium, color = TextGray)
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = amount,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -605,7 +669,7 @@ fun QuickActionItem(text: String, icon: ImageVector, color: Color, onClick: () -
             Icon(imageVector = icon, contentDescription = text, tint = color, modifier = Modifier.size(28.dp))
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = text, style = MaterialTheme.typography.labelMedium, color = TextPrimary, fontWeight = FontWeight.Medium)
+        Text(text = text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -623,24 +687,24 @@ fun AiInsightSection(insightState: InsightUiState) {
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .shimmer(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Box(modifier = Modifier
                         .width(150.dp)
                         .height(20.dp)
-                        .background(Color.LightGray, RoundedCornerShape(4.dp)))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)))
                     Spacer(modifier = Modifier.height(16.dp))
                     Box(modifier = Modifier
                         .fillMaxWidth()
                         .height(14.dp)
-                        .background(Color.LightGray, RoundedCornerShape(4.dp)))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)))
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(modifier = Modifier
                         .fillMaxWidth(0.8f)
                         .height(14.dp)
-                        .background(Color.LightGray, RoundedCornerShape(4.dp)))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)))
                 }
             }
         }
@@ -652,7 +716,7 @@ fun AiInsightSection(insightState: InsightUiState) {
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .clickable { expanded = !expanded },
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -663,7 +727,7 @@ fun AiInsightSection(insightState: InsightUiState) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = "AI Sparkle",
-                            tint = Color(0xFF9C27B0), // Purple for AI
+                            tint = if (MoneyTheme.colors.isDark) Color(0xFFCE93D8) else Color(0xFF9C27B0), // Purple for AI
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -671,13 +735,13 @@ fun AiInsightSection(insightState: InsightUiState) {
                             text = stringResource(R.string.ai_monthly_insight),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Icon(
                             imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                             contentDescription = null,
-                            tint = TextGray
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -686,16 +750,20 @@ fun AiInsightSection(insightState: InsightUiState) {
                     Text(
                         text = insight.summaryText,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 22.sp
                     )
 
                     if (expanded && insight.actionableTip.isNotBlank()) {
+                        val isDark = MoneyTheme.colors.isDark
                         Spacer(modifier = Modifier.height(12.dp))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color(0xFFF3E5F5), RoundedCornerShape(12.dp)) // Light purple bg
+                                .background(
+                                    if (isDark) Color(0xFF2B1C30) else Color(0xFFF3E5F5),
+                                    RoundedCornerShape(12.dp)
+                                )
                                 .padding(12.dp)
                         ) {
                             Column {
@@ -703,13 +771,13 @@ fun AiInsightSection(insightState: InsightUiState) {
                                     text = stringResource(R.string.ai_tip_for_you),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF7B1FA2) // Darker purple
+                                    color = if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = insight.actionableTip,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -735,7 +803,7 @@ fun SpendingOverviewSection(
             .padding(horizontal = 24.dp, vertical = 8.dp)
             .clickable { onNavigateToStatistics() },
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -748,9 +816,9 @@ fun SpendingOverviewSection(
                     text = stringResource(R.string.expenses_breakdown),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextGray)
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -760,7 +828,8 @@ fun SpendingOverviewSection(
                 if (expenses.isNotEmpty()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Donut Chart
                         Box(
@@ -769,7 +838,10 @@ fun SpendingOverviewSection(
                         ) {
                             DonutChart(
                                 expenses = expenses,
-                                modifier = Modifier.size(120.dp)
+                                modifier = Modifier
+                                    .widthIn(max = 120.dp)
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
                             )
                         }
 
@@ -794,16 +866,28 @@ fun SpendingOverviewSection(
                                             .background(color)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Column {
-                                        Text(text = cat, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
-                                        Text(text = amount.toCurrencyString(currencyCode), style = MaterialTheme.typography.labelSmall, color = TextGray)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = cat,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = amount.toCurrencyString(currencyCode),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
                         }
                     }
                 } else {
-                    Text(stringResource(R.string.no_expense_data), style = MaterialTheme.typography.bodySmall, color = TextGray)
+                    Text(stringResource(R.string.no_expense_data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -827,7 +911,7 @@ fun DonutChart(
     }
 
     Canvas(modifier = modifier) {
-        val strokeWidth = 30f
+        val strokeWidth = 12.dp.toPx()
         val radius = size.minDimension / 2 - strokeWidth / 2
         val center = Offset(size.width / 2, size.height / 2)
 
@@ -874,7 +958,7 @@ fun TransactionListItem(
             .padding(horizontal = 24.dp, vertical = 6.dp)
             .clickable { transaction.id.let { onClick(it) } },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         Row(
@@ -886,15 +970,19 @@ fun TransactionListItem(
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(
-                        if (transaction.type == "income") Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
+                        if (transaction.type == "income") MoneyTheme.colors.incomeContainer else MoneyTheme.colors.expenseContainer
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (transaction.type == "income") Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                    imageVector = com.example.moneymanager.ui.components.resolveTransactionIcon(
+                        category = transaction.category,
+                        description = transaction.description,
+                        type = transaction.type
+                    ),
                     contentDescription = null,
-                    tint = if (transaction.type == "income") Color(0xFF4CAF50) else Color(0xFFF44336),
-                    modifier = Modifier.size(24.dp)
+                    tint = if (transaction.type == "income") MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor,
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
@@ -905,12 +993,12 @@ fun TransactionListItem(
                     text = transaction.category,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(transaction.date.toDate()),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -919,7 +1007,7 @@ fun TransactionListItem(
                         transaction.amount.toCurrencyString(currencyCode),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (transaction.type == "income") Color(0xFF4CAF50) else Color(0xFFF44336)
+                color = if (transaction.type == "income") MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
             )
         }
     }
@@ -936,19 +1024,19 @@ fun EmptyStateCard(onAddClick: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
             contentDescription = null,
-            tint = Color.LightGray,
+            tint = MaterialTheme.colorScheme.outlineVariant,
             modifier = Modifier.size(64.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.no_transactions_yet),
             style = MaterialTheme.typography.bodyLarge,
-            color = TextGray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
         Button(
             onClick = onAddClick,
-            colors = ButtonDefaults.buttonColors(containerColor = MediumGreen),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(stringResource(R.string.add_first_transaction))
@@ -961,13 +1049,14 @@ fun SpendingVelocityCard(
     report: com.example.moneymanager.domain.model.DailyVelocityReport,
     currencyCode: String
 ) {
+    val isDark = MoneyTheme.colors.isDark
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
-        border = BorderStroke(1.dp, Color(0xFFFFD54F)),
+        colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.warningContainer),
+        border = BorderStroke(1.dp, if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -980,13 +1069,13 @@ fun SpendingVelocityCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFFECB3)),
+                    .background(if (isDark) Color(0xFF4D3918) else Color(0xFFFFECB3)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
-                    tint = Color(0xFFF57C00),
+                    tint = MoneyTheme.colors.warningColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -996,7 +1085,7 @@ fun SpendingVelocityCard(
                     text = stringResource(R.string.velocity_alert_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFE65100)
+                    color = MoneyTheme.colors.warningColor
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 val todayStr = report.todaySpent.toCurrencyString(currencyCode)
@@ -1012,7 +1101,7 @@ fun SpendingVelocityCard(
                         projStr
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5D4037),
+                    color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = 18.sp
                 )
             }

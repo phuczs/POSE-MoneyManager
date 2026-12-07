@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,9 +27,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +73,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,11 +84,9 @@ import com.example.moneymanager.domain.model.DnaAxis
 import com.example.moneymanager.domain.model.FinancialArchetype
 import com.example.moneymanager.domain.model.FinancialDNA
 import com.example.moneymanager.ui.screens.dna.components.FinancialDnaRadarChart
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.FinancialDNAViewModel
 import com.example.moneymanager.ui.viewmodel.FinancialDnaUiState
 import java.util.Locale
@@ -103,7 +105,7 @@ fun FinancialDNAScreen(
     val context = LocalContext.current
 
     Scaffold(
-        containerColor = Color(0xFFF4F6F5),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -114,7 +116,7 @@ fun FinancialDNAScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.3).sp
                             ),
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -123,7 +125,7 @@ fun FinancialDNAScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = TextPrimary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -149,15 +151,21 @@ fun FinancialDNAScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF4F6F5))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 800.dp)
+                    .fillMaxSize()
+            ) {
             when (val state = uiState) {
                 is FinancialDnaUiState.Loading -> DnaLoadingState()
                 is FinancialDnaUiState.InsufficientData -> DnaInsufficientDataState(
@@ -182,6 +190,7 @@ fun FinancialDNAScreen(
                         onRefreshClick = { viewModel.refreshFinancialDna() }
                     )
                 }
+            }
             }
         }
     }
@@ -260,7 +269,7 @@ private fun FinancialDnaContent(
                     dna.analyzedDays
                 ),
                 style = MaterialTheme.typography.labelSmall,
-                color = TextGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -377,14 +386,19 @@ private fun DnaPassportHeroCard(
             // 4-letter DNA code tiles + Archetype emblem
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     dna.code.forEach { letter ->
                         Box(
                             modifier = Modifier
-                                .size(width = 42.dp, height = 48.dp)
+                                .weight(1f, fill = false)
+                                .widthIn(min = 34.dp, max = 44.dp)
+                                .height(48.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color.White.copy(alpha = 0.11f))
                                 .border(
@@ -523,7 +537,8 @@ private fun AsymmetricMetricsStrip(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(124.dp),
+            .height(IntrinsicSize.Min)
+            .heightIn(min = 124.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Left focal stat tile (Savings Rate)
@@ -532,8 +547,8 @@ private fun AsymmetricMetricsStrip(
                 .weight(1.15f)
                 .fillMaxHeight(),
             shape = RoundedCornerShape(22.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFE6ECEA))
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
         ) {
             Column(
                 modifier = Modifier
@@ -544,7 +559,7 @@ private fun AsymmetricMetricsStrip(
                 Text(
                     text = stringResource(R.string.dna_metric_savings_rate),
                     style = MaterialTheme.typography.labelMedium,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = savingsFormatted,
@@ -553,7 +568,7 @@ private fun AsymmetricMetricsStrip(
                         fontFeatureSettings = "tnum",
                         letterSpacing = (-0.5).sp
                     ),
-                    color = if (isPositiveSavings) accentColor else Color(0xFFD32F2F)
+                    color = if (isPositiveSavings) accentColor else MoneyTheme.colors.expenseColor
                 )
                 LinearProgressIndicator(
                     progress = { ((dna.savingsRatePercent.coerceIn(0.0, 50.0)) / 50.0).toFloat() },
@@ -561,8 +576,8 @@ private fun AsymmetricMetricsStrip(
                         .fillMaxWidth()
                         .height(5.dp)
                         .clip(RoundedCornerShape(99.dp)),
-                    color = if (isPositiveSavings) accentColor else Color(0xFFD32F2F),
-                    trackColor = Color(0xFFEAEFEF),
+                    color = if (isPositiveSavings) accentColor else MoneyTheme.colors.expenseColor,
+                    trackColor = MoneyTheme.colors.divider,
                     strokeCap = StrokeCap.Round
                 )
             }
@@ -602,20 +617,23 @@ private fun CompactMetricTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE6ECEA))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = value,
@@ -623,7 +641,7 @@ private fun CompactMetricTile(
                     fontWeight = FontWeight.ExtraBold,
                     fontFeatureSettings = "tnum"
                 ),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -639,20 +657,20 @@ private fun RadarAndSpectrumSection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE6ECEA))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = stringResource(R.string.dna_radar_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.dna_radar_hint),
                 style = MaterialTheme.typography.labelSmall,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -734,7 +752,7 @@ private fun AxisSpectrumRow(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -743,7 +761,11 @@ private fun AxisSpectrumRow(
                     fontWeight = if (leftPercent >= 50) FontWeight.Bold else FontWeight.Medium,
                     fontFeatureSettings = "tnum"
                 ),
-                color = if (leftPercent >= 50) accentColor else TextGray
+                color = if (leftPercent >= 50) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = "$rightPercent%  $rightLabel",
@@ -751,7 +773,11 @@ private fun AxisSpectrumRow(
                     fontWeight = if (leftPercent < 50) FontWeight.Bold else FontWeight.Medium,
                     fontFeatureSettings = "tnum"
                 ),
-                color = if (leftPercent < 50) accentColor else TextGray
+                color = if (leftPercent < 50) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f)
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -760,7 +786,7 @@ private fun AxisSpectrumRow(
                 .fillMaxWidth()
                 .height(7.dp)
                 .clip(RoundedCornerShape(99.dp))
-                .background(Color(0xFFE7ECEB))
+                .background(MoneyTheme.colors.divider)
         ) {
             Box(
                 modifier = Modifier
@@ -782,8 +808,8 @@ private fun EditorialStorySection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE6ECEA))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -797,7 +823,7 @@ private fun EditorialStorySection(
                 Text(
                     text = stringResource(R.string.dna_story_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -821,7 +847,7 @@ private fun EditorialStorySection(
                     Text(
                         text = story,
                         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -831,7 +857,7 @@ private fun EditorialStorySection(
                 Text(
                     text = stringResource(R.string.dna_top_categories_label),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -841,12 +867,12 @@ private fun EditorialStorySection(
                     dna.topCategories.forEachIndexed { idx, category ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (idx == 0) accentColor.copy(alpha = 0.12f) else BackgroundGray
+                            color = if (idx == 0) accentColor.copy(alpha = 0.12f) else MoneyTheme.colors.neutralChipBg
                         ) {
                             Text(
                                 text = "#${idx + 1} $category",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (idx == 0) accentColor else TextPrimary,
+                                color = if (idx == 0) accentColor else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
@@ -862,27 +888,28 @@ private fun CoachingSplitSection(
     strengths: List<String>,
     improvements: List<String>
 ) {
+    val isDark = MoneyTheme.colors.isDark
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Strengths block — cool emerald tint
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFFEDF8F4),
-            border = BorderStroke(1.dp, Color(0xFFC8EADF))
+            color = MoneyTheme.colors.incomeContainer,
+            border = BorderStroke(1.dp, if (isDark) Color(0xFF234D43) else Color(0xFFC8EADF))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = DarkGreen,
+                        tint = MoneyTheme.colors.incomeColor,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.dna_strengths_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = DarkGreen
+                        color = MoneyTheme.colors.incomeColor
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -900,7 +927,7 @@ private fun CoachingSplitSection(
                         Text(
                             text = item,
                             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                            color = Color(0xFF14352E)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -911,22 +938,22 @@ private fun CoachingSplitSection(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFFFFF8EE),
-            border = BorderStroke(1.dp, Color(0xFFF5DFB8))
+            color = MoneyTheme.colors.warningContainer,
+            border = BorderStroke(1.dp, if (isDark) Color(0xFF664B1C) else Color(0xFFF5DFB8))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Lightbulb,
                         contentDescription = null,
-                        tint = Color(0xFFD97706),
+                        tint = MoneyTheme.colors.warningColor,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.dna_improvements_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF92400E)
+                        color = MoneyTheme.colors.warningColor
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -937,14 +964,14 @@ private fun CoachingSplitSection(
                     ) {
                         Text(
                             text = "→",
-                            color = Color(0xFFD97706),
+                            color = MoneyTheme.colors.warningColor,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
                             text = item,
                             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                            color = Color(0xFF4A2E07)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -979,14 +1006,14 @@ private fun DnaLoadingState() {
         Text(
             text = stringResource(R.string.dna_loading_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.dna_loading_subtitle),
             style = MaterialTheme.typography.bodySmall,
-            color = TextGray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }
@@ -1022,7 +1049,7 @@ private fun DnaInsufficientDataState(
         Text(
             text = stringResource(R.string.dna_insufficient_title),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
 
@@ -1031,7 +1058,7 @@ private fun DnaInsufficientDataState(
         Text(
             text = stringResource(R.string.dna_insufficient_desc, requiredCount),
             style = MaterialTheme.typography.bodyMedium,
-            color = TextGray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
@@ -1044,7 +1071,7 @@ private fun DnaInsufficientDataState(
                 .height(8.dp)
                 .clip(RoundedCornerShape(99.dp)),
             color = MediumGreen,
-            trackColor = Color(0xFFDCE5E3),
+            trackColor = MoneyTheme.colors.divider,
             strokeCap = StrokeCap.Round
         )
 

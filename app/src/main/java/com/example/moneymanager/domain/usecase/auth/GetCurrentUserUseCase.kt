@@ -12,4 +12,7 @@ class GetCurrentUserUseCase @Inject constructor(
     operator fun invoke(): Flow<User?> = authRepository.currentUser
 
     val isAuthenticated: Flow<Boolean> = authRepository.isUserAuthenticated
+
+    val currentUserSnapshot: User?
+        get() = authRepository.getCurrentUserSnapshot()
 }

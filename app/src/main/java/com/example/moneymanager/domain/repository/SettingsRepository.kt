@@ -1,5 +1,6 @@
 package com.example.moneymanager.domain.repository
 
+import com.example.moneymanager.domain.model.AppThemeMode
 import com.example.moneymanager.domain.model.CapturedBankNotification
 import kotlinx.coroutines.flow.StateFlow
 
@@ -40,6 +41,7 @@ interface SettingsRepository {
     val hasCompletedOnboarding: StateFlow<Boolean>
     fun setOnboardingCompleted(completed: Boolean = true)
     fun checkUserOnboarding(userId: String)
+    suspend fun syncFromRemote(userId: String)
 
     val selectedCurrency: StateFlow<String>
     fun setCurrency(currencyCode: String)
@@ -59,4 +61,12 @@ interface SettingsRepository {
 
     val recentCapturedNotifications: StateFlow<List<CapturedBankNotification>>
     fun recordCapturedNotification(entry: CapturedBankNotification)
+
+    // ─── AI / Ollama Endpoint ─────────────────────────────────────────────────
+    val ollamaBaseUrl: StateFlow<String>
+    fun setOllamaBaseUrl(url: String)
+
+    // ─── Appearance / Theme Mode ──────────────────────────────────────────────
+    val themeMode: StateFlow<AppThemeMode>
+    fun setThemeMode(mode: AppThemeMode)
 }

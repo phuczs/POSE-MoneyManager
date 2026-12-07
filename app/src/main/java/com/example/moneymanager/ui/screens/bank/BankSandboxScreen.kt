@@ -61,12 +61,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.BalanceChangeType
 import com.example.moneymanager.domain.model.BankAccount
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
 import com.example.moneymanager.ui.theme.Success
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
 import com.example.moneymanager.ui.viewmodel.BankOneShotEvent
 import com.example.moneymanager.ui.viewmodel.BankUiState
@@ -147,7 +144,7 @@ fun BankSandboxScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -157,7 +154,7 @@ fun BankSandboxScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     ) { paddingValues ->
@@ -169,7 +166,7 @@ fun BankSandboxScreen(
                     .padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.bank_empty_title), color = TextGray)
+                Text(stringResource(R.string.bank_empty_title), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             return@Scaffold
         }
@@ -212,7 +209,7 @@ fun BankSandboxScreen(
 
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ) {
                 Tab(
                     selected = selectedTab == 0,
@@ -292,7 +289,7 @@ fun BankSandboxScreen(
                     // Live Parser Preview
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             1.dp,
                             if (parsedPreview != null) MediumGreen.copy(alpha = 0.4f) else Error.copy(alpha = 0.4f)
@@ -308,7 +305,7 @@ fun BankSandboxScreen(
                                 text = stringResource(R.string.sandbox_live_preview),
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                             if (parsedPreview == null) {
@@ -329,7 +326,7 @@ fun BankSandboxScreen(
                                 Text(
                                     text = "${parsedPreview.description} • Cat: $predictedCatPreview",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -444,7 +441,7 @@ fun BankSandboxScreen(
                 )
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     Column(
                         modifier = Modifier
@@ -460,7 +457,7 @@ fun BankSandboxScreen(
                                 Text(
                                     text = "${timeFmt.format(Date(entry.timestamp))} • ${entry.message}",
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        color = if (entry.isSuccess) TextPrimary else Error
+                                        color = if (entry.isSuccess) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
                                     )
                                 )
                             }

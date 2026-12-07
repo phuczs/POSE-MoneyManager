@@ -9,16 +9,26 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.moneymanager.MainActivity
+import com.example.moneymanager.domain.model.AppNotification
+import com.example.moneymanager.domain.model.AppNotificationType
+import com.example.moneymanager.domain.repository.NotificationRepository
 import com.example.moneymanager.widget.MoneyManagerWidgetProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import com.example.moneymanager.R // Ensure this matches your package
 
 @Singleton
 class NotificationHelper @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val notificationRepository: NotificationRepository
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     companion object {
         const val CHANNEL_ID = "budget_alerts"
         const val CHANNEL_NAME = "Budget Alerts"
@@ -30,6 +40,7 @@ class NotificationHelper @Inject constructor(
         const val BANK_BALANCE_CHANNEL_NAME = "Bank Balance Alerts"
         const val NAV_WEEKLY_DIGEST = "weekly_digest"
         const val NAV_BUDGETS = "budgets"
+        const val NAV_RECURRING = "recurring"
         const val NAV_BANK_DETAIL_PREFIX = "bank_detail:"
     }
 
@@ -79,14 +90,56 @@ class NotificationHelper @Inject constructor(
         }
     }
 
+    private fun persistNotification(
+        type: AppNotificationType,
+        title: String,
+        message: String,
+        navTarget: String = ""
+    ) {
+        scope.launch {
+            runCatching {
+                notificationRepository.saveNotification(
+                    AppNotification(
+                        id = UUID.randomUUID().toString(),
+                        type = type,
+                        title = title,
+                        message = message,
+                        timestamp = System.currentTimeMillis(),
+                        isRead = false,
+                        navTarget = navTarget
+                    )
+                )
+            }
+        }
+    }
+
     fun showBudgetAlert(budgetId: String, budgetName: String, percent: Int) {
+        val title = "Budget Alert: $budgetName"
+        val message = "You have reached $percent% of your $budgetName budget."
+        persistNotification(
+            type = AppNotificationType.BUDGET_ALERT,
+            title = title,
+            message = message,
+            navTarget = NAV_BUDGETS
+        )
         try {
             val icon = android.R.drawable.stat_sys_warning
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO, NAV_BUDGETS)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                budgetId.hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(icon)
-                .setContentTitle("Budget Alert: $budgetName")
-                .setContentText("You have reached $percent% of your $budgetName budget.")
+                .setContentTitle(title)
+                .setContentText(message)
+                .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
@@ -100,13 +153,21 @@ class NotificationHelper @Inject constructor(
     }
 
     fun showRecurringTransactionNotification(count: Int) {
+        val title = "Recurring Transactions Processed"
+        val message = "Processed $count automated recurring transaction(s)."
+        persistNotification(
+            type = AppNotificationType.RECURRING,
+            title = title,
+            message = message,
+            navTarget = NAV_RECURRING
+        )
         try {
             val icon = android.R.drawable.stat_notify_sync
 
             val builder = NotificationCompat.Builder(context, RECURRING_CHANNEL_ID)
                 .setSmallIcon(icon)
-                .setContentTitle("Recurring Transactions Processed")
-                .setContentText("Processed $count automated recurring transaction(s).")
+                .setContentTitle(title)
+                .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
 
@@ -119,6 +180,12 @@ class NotificationHelper @Inject constructor(
     }
 
     fun showWeeklyDigestNotification(title: String, summary: String) {
+        persistNotification(
+            type = AppNotificationType.AI_COACH,
+            title = title,
+            message = summary,
+            navTarget = NAV_WEEKLY_DIGEST
+        )
         showDeepLinkedCoachNotification(
             notificationId = 5301,
             title = title,
@@ -133,6 +200,12 @@ class NotificationHelper @Inject constructor(
         body: String,
         navTarget: String
     ) {
+        persistNotification(
+            type = AppNotificationType.AI_COACH,
+            title = title,
+            message = body,
+            navTarget = navTarget
+        )
         showDeepLinkedCoachNotification(
             notificationId = 5302 + (nudgeId.hashCode() and 0xFF),
             title = title,
@@ -208,11 +281,18 @@ class NotificationHelper @Inject constructor(
                     "New balance change pending review • $description"
                 }
             }
+            val navTarget = "$NAV_BANK_DETAIL_PREFIX$bankAccountId"
+            persistNotification(
+                type = AppNotificationType.BANK_BALANCE,
+                title = title,
+                message = body,
+                navTarget = navTarget
+            )
 
             val notificationId = 6400 + (bankAccountId.hashCode() and 0xFF)
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO, "$NAV_BANK_DETAIL_PREFIX$bankAccountId")
+                putExtra(MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO, navTarget)
             }
             val pendingIntent = PendingIntent.getActivity(
                 context,

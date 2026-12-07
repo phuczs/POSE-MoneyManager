@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import com.example.moneymanager.domain.model.AppThemeMode
 import com.example.moneymanager.domain.model.BankAppRegistry
 import com.example.moneymanager.domain.model.CapturedBankNotification
 import com.example.moneymanager.domain.repository.SettingsRepository
@@ -51,6 +52,10 @@ class FakeSettingsRepository : SettingsRepository {
         _hasCompletedOnboarding.value = userOnboardedMap[userId] ?: false
     }
 
+    override suspend fun syncFromRemote(userId: String) {
+        // No-op in lightweight unit test fake
+    }
+
     private val _selectedCurrency = MutableStateFlow("VND")
     override val selectedCurrency: StateFlow<String> = _selectedCurrency.asStateFlow()
     override fun setCurrency(currencyCode: String) { _selectedCurrency.value = currencyCode }
@@ -77,6 +82,18 @@ class FakeSettingsRepository : SettingsRepository {
     override val recentCapturedNotifications: StateFlow<List<CapturedBankNotification>> = _recentCapturedNotifications.asStateFlow()
     override fun recordCapturedNotification(entry: CapturedBankNotification) {
         _recentCapturedNotifications.value = (listOf(entry) + _recentCapturedNotifications.value).take(15)
+    }
+
+    private val _ollamaBaseUrl = MutableStateFlow("http://10.0.2.2:11434/")
+    override val ollamaBaseUrl: StateFlow<String> = _ollamaBaseUrl.asStateFlow()
+    override fun setOllamaBaseUrl(url: String) {
+        _ollamaBaseUrl.value = url.ifBlank { "http://10.0.2.2:11434/" }
+    }
+
+    private val _themeMode = MutableStateFlow(AppThemeMode.SYSTEM)
+    override val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+    override fun setThemeMode(mode: AppThemeMode) {
+        _themeMode.value = mode
     }
 }
 
@@ -172,5 +189,17 @@ class OnboardingPreferencesTest {
             else -> Screen.Dashboard.route
         }
         assertEquals(Screen.Login.route, destination)
+    }
+
+    @Test
+    fun `themeMode defaults to SYSTEM and updates cleanly`() {
+        assertEquals(AppThemeMode.SYSTEM, fakeRepository.themeMode.value)
+        fakeRepository.setThemeMode(AppThemeMode.DARK)
+        assertEquals(AppThemeMode.DARK, fakeRepository.themeMode.value)
+        fakeRepository.setThemeMode(AppThemeMode.LIGHT)
+        assertEquals(AppThemeMode.LIGHT, fakeRepository.themeMode.value)
+        assertEquals(AppThemeMode.DARK, AppThemeMode.fromStorageKey("dark"))
+        assertEquals(AppThemeMode.LIGHT, AppThemeMode.fromStorageKey("LIGHT"))
+        assertEquals(AppThemeMode.SYSTEM, AppThemeMode.fromStorageKey("unknown"))
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -47,12 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.BudgetHistoryEntry
-import com.example.moneymanager.ui.theme.BackgroundGray
-import com.example.moneymanager.ui.theme.DarkGreen
-import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.util.toCurrencyString
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -78,7 +75,7 @@ fun BudgetHistorySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
@@ -98,13 +95,13 @@ fun BudgetHistorySheet(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(MediumGreen.copy(alpha = 0.12f)),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = null,
-                            tint = MediumGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -114,12 +111,12 @@ fun BudgetHistorySheet(
                             text = category,
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         )
                         Text(
                             text = stringResource(R.string.budget_history_title),
-                            style = MaterialTheme.typography.labelMedium.copy(color = TextGray)
+                            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
@@ -127,7 +124,7 @@ fun BudgetHistorySheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = TextGray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -144,7 +141,7 @@ fun BudgetHistorySheet(
                     Text(
                         text = "Chưa có lịch sử chu kỳ trước cho danh mục này",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -168,19 +165,19 @@ fun BudgetHistorySheet(
                     Card(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = BackgroundGray)
+                        colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.subtleSurface)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
                                 text = "Trung bình chi",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = avgSpent.toCurrencyString(currencyCode),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -189,20 +186,20 @@ fun BudgetHistorySheet(
                     Card(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = BackgroundGray)
+                        colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.subtleSurface)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
                                 text = stringResource(R.string.saved_amount),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = totalSaved.toCurrencyString(currencyCode),
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = if (totalSaved >= 0) DarkGreen else Error
+                                    color = if (totalSaved >= 0) MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
                                 )
                             )
                         }
@@ -214,28 +211,28 @@ fun BudgetHistorySheet(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (trend <= 0) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
+                                containerColor = if (trend <= 0) MoneyTheme.colors.incomeContainer else MoneyTheme.colors.expenseContainer
                             )
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
                                     text = "Xu hướng",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = if (trend <= 0) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
                                         contentDescription = null,
-                                        tint = if (trend <= 0) DarkGreen else Error,
+                                        tint = if (trend <= 0) MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "${if (trend > 0) "+" else ""}${String.format(Locale.getDefault(), "%.1f", trend)}%",
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (trend <= 0) DarkGreen else Error
+                                        color = if (trend <= 0) MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
                                     )
                                 }
                             }
@@ -251,7 +248,7 @@ fun BudgetHistorySheet(
                     text = "Biểu đồ so sánh Hạn mức vs Đã chi",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 )
 
@@ -262,7 +259,7 @@ fun BudgetHistorySheet(
                     currencyCode = currencyCode,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(140.dp)
+                        .defaultMinSize(minHeight = 140.dp)
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -272,7 +269,7 @@ fun BudgetHistorySheet(
                     text = "Các chu kỳ trước",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 )
 
@@ -299,52 +296,55 @@ private fun HistoryBarChart(
 ) {
     val maxVal = entries.maxOfOrNull { maxOf(it.allocated + it.rolloverIn, it.spent) }?.coerceAtLeast(1.0) ?: 1.0
 
-    Box(
+    Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(BackgroundGray)
+            .background(MoneyTheme.colors.subtleSurface)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
+        val expenseColor = MoneyTheme.colors.expenseColor
         Canvas(modifier = Modifier.fillMaxWidth().height(100.dp)) {
             val count = entries.size
             if (count == 0) return@Canvas
 
             val groupWidth = size.width / count
-            val barWidth = (groupWidth * 0.28f).coerceAtMost(28f)
+            val barWidth = (groupWidth * 0.28f).coerceAtMost(12.dp.toPx())
             val spacing = barWidth * 0.25f
+            val cornerPx = 3.dp.toPx()
+            val topPad = 4.dp.toPx()
 
             entries.forEachIndexed { index, entry ->
                 val groupCenterX = (index * groupWidth) + (groupWidth / 2f)
 
                 // Allocated bar (Left bar - light teal/green)
                 val totalCap = entry.allocated + entry.rolloverIn
-                val allocBarHeight = (totalCap / maxVal * (size.height - 10f)).toFloat()
+                val allocBarHeight = (totalCap / maxVal * (size.height - topPad)).toFloat()
                 val allocTop = size.height - allocBarHeight
                 drawRoundRect(
                     color = Color(0xFFA5D6A7),
                     topLeft = Offset(groupCenterX - barWidth - (spacing / 2f), allocTop),
                     size = Size(barWidth, allocBarHeight),
-                    cornerRadius = CornerRadius(6f, 6f)
+                    cornerRadius = CornerRadius(cornerPx, cornerPx)
                 )
 
                 // Spent bar (Right bar - green or red if over)
                 val isOver = entry.spent > totalCap
-                val spentBarHeight = (entry.spent / maxVal * (size.height - 10f)).toFloat()
+                val spentBarHeight = (entry.spent / maxVal * (size.height - topPad)).toFloat()
                 val spentTop = size.height - spentBarHeight
                 drawRoundRect(
-                    color = if (isOver) Error else MediumGreen,
+                    color = if (isOver) expenseColor else MediumGreen,
                     topLeft = Offset(groupCenterX + (spacing / 2f), spentTop),
                     size = Size(barWidth, spentBarHeight),
-                    cornerRadius = CornerRadius(6f, 6f)
+                    cornerRadius = CornerRadius(cornerPx, cornerPx)
                 )
             }
         }
 
-        // Legend at bottom
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Legend cleanly below Canvas (never overlaps bars at large fontScale)
         Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -355,7 +355,7 @@ private fun HistoryBarChart(
                     .background(Color(0xFFA5D6A7))
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Hạn mức", style = MaterialTheme.typography.labelSmall, color = TextGray)
+            Text("Hạn mức", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -366,7 +366,7 @@ private fun HistoryBarChart(
                     .background(MediumGreen)
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Đã chi", style = MaterialTheme.typography.labelSmall, color = TextGray)
+            Text("Đã chi", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -382,7 +382,7 @@ private fun HistoryEntryRow(
 
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = BackgroundGray.copy(alpha = 0.6f),
+        color = MoneyTheme.colors.subtleSurface,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -396,25 +396,25 @@ private fun HistoryEntryRow(
                 Text(
                     text = periodLabel,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "Chi: ${entry.spent.toCurrencyString(currencyCode)} / Hạn mức: ${entry.allocated.toCurrencyString(currencyCode)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             // Saved / Over badge
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = if (isSaved) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
+                color = if (isSaved) MoneyTheme.colors.incomeContainer else MoneyTheme.colors.expenseContainer
             ) {
                 Text(
                     text = "${if (isSaved) "+" else ""}${entry.savedAmount.toCurrencyString(currencyCode)}",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = if (isSaved) DarkGreen else Error
+                        color = if (isSaved) MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
                     ),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )

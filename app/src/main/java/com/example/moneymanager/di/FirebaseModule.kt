@@ -95,4 +95,9 @@ object FirebaseModule {
     @Singleton
     fun provideBalanceChangeDao(database: AppDatabase): com.example.moneymanager.data.local.BalanceChangeDao =
         database.balanceChangeDao()
+
+    @Provides
+    @Singleton
+    fun provideAppNotificationDao(database: AppDatabase): com.example.moneymanager.data.local.AppNotificationDao =
+        database.appNotificationDao()
 }

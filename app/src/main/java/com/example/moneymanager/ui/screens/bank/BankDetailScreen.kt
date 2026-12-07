@@ -57,9 +57,7 @@ import com.example.moneymanager.ui.screens.bank.components.BalanceTrendCanvasCha
 import com.example.moneymanager.ui.screens.bank.components.BankAccountCard
 import com.example.moneymanager.ui.screens.bank.components.ConfirmBankTransactionDialog
 import com.example.moneymanager.ui.screens.bank.components.parseBankAccentColor
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
 import com.example.moneymanager.ui.viewmodel.BankOneShotEvent
 import com.example.moneymanager.ui.viewmodel.BankUiState
@@ -117,7 +115,7 @@ fun BankDetailScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -144,7 +142,7 @@ fun BankDetailScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     ) { paddingValues ->
@@ -155,7 +153,7 @@ fun BankDetailScreen(
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = stringResource(R.string.bank_empty_title), color = TextGray)
+                Text(text = stringResource(R.string.bank_empty_title), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
@@ -238,11 +236,11 @@ fun BankDetailScreen(
                     item {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.surface
                         ) {
                             Text(
                                 text = stringResource(R.string.bank_no_changes_yet),
-                                style = MaterialTheme.typography.bodyMedium.copy(color = TextGray),
+                                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()

@@ -565,4 +565,50 @@
     <string name="add_method_quick_desc">Gõ tự nhiên như \'Ăn trưa 45k\' hoặc \'Lương 15tr\'</string>
     <string name="add_method_manual_title">Nhập chi tiết thủ công</string>
     <string name="add_method_manual_desc">Chọn số tiền, danh mục, ngày và ghi chú đầy đủ</string>
+
+    <!-- Ollama AI Endpoint (Developer Options) -->
+    <string name="ollama_endpoint_title">Địa chỉ Ollama AI Server</string>
+    <string name="ollama_endpoint_dialog_desc">Nhập link HTTPS Cloudflare Tunnel (vd: *.trycloudflare.com) hoặc địa chỉ Emulator cho Ollama AI.</string>
+    <string name="ollama_endpoint_label">Server Base URL</string>
+    <string name="ollama_endpoint_reset">Mặc định</string>
+    <string name="ollama_endpoint_emulator">Emulator (10.0.2.2)</string>
+    <string name="ollama_endpoint_saved">Đã cập nhật địa chỉ Ollama AI</string>
+
+    <!-- Giao diện Sáng / Tối -->
+    <string name="appearance_mode_title">Giao diện (Sáng / Tối)</string>
+    <string name="appearance_mode_dialog_title">Chọn chế độ hiển thị</string>
+    <string name="appearance_mode_system">Theo hệ thống</string>
+    <string name="appearance_mode_light">Chế độ Sáng (Light)</string>
+    <string name="appearance_mode_dark">Chế độ Tối (Dark)</string>
+
+    <!-- Trung tâm Thông báo -->
+    <string name="notifications_title">Thông báo</string>
+    <string name="notifications_mark_all_read">Đọc hết</string>
+    <string name="notifications_clear_all">Xóa tất cả</string>
+    <string name="notifications_clear_confirm">Xóa toàn bộ lịch sử thông báo đã lưu?</string>
+    <string name="notifications_empty_title">Chưa có thông báo nào</string>
+    <string name="notifications_empty_desc">Cảnh báo ngân sách, biến động số dư ngân hàng, giao dịch định kỳ và gợi ý AI sẽ được lưu tại đây.</string>
+    <string name="notifications_filter_all">Tất cả</string>
+    <string name="notifications_filter_budget">Ngân sách</string>
+    <string name="notifications_filter_bank">Ngân hàng</string>
+    <string name="notifications_filter_recurring">Định kỳ</string>
+    <string name="notifications_filter_ai">Trợ lý AI</string>
+
+    <!-- Widget Tương tác Màn hình Chính & Popup Nhập nhanh -->
+    <string name="widget_period_month">Tháng này</string>
+    <string name="widget_period_today">Hôm nay</string>
+    <string name="widget_today_expense">Hôm nay: %1$s</string>
+    <string name="widget_quick_input_hint">Nhập nhanh: \'Ăn trưa 45k\'…</string>
+    <string name="widget_undo">Hoàn tác</string>
+    <string name="widget_added_feedback">Đã ghi: %1$s (-%2$s)</string>
+    <string name="widget_undone_feedback">Đã hoàn tác giao dịch vừa tạo</string>
+    <string name="widget_login_required">Hãy đăng nhập app trước</string>
+    <string name="widget_toggle_privacy_desc">Ẩn hoặc hiện số dư</string>
+    <string name="widget_refresh_desc">Làm mới widget</string>
+    <string name="widget_overlay_title">Nhập nhanh Giao dịch</string>
+    <string name="widget_overlay_tab_smart">Gõ thông minh (AI)</string>
+    <string name="widget_overlay_tab_manual">Số tiền &amp; Danh mục</string>
+    <string name="widget_overlay_smart_hint">Vd: Ăn trưa 45k, Cafe 30k, Lương 15tr…</string>
+    <string name="widget_overlay_save">Lưu ngay</string>
+    <string name="widget_overlay_open_full">Mở form đầy đủ</string>
 </resources>

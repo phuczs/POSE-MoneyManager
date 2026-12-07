@@ -20,10 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.AuthViewModel
 import com.example.moneymanager.ui.viewmodel.PredictiveBudgetUiState
 import com.example.moneymanager.ui.viewmodel.PredictiveBudgetViewModel
@@ -42,7 +40,7 @@ fun PredictiveBudgetSheet(
     val uiState by viewModel.uiState.collectAsState()
     val confirmMessage by viewModel.confirmedBudgetMessage.collectAsState()
     val currentLanguage by authViewModel.currentLanguage.collectAsState()
-    val currencyCode = if (currentLanguage == "vi") "VND" else "USD"
+    val currencyCode by authViewModel.selectedCurrency.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -59,7 +57,7 @@ fun PredictiveBudgetSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         dragHandle = { BottomSheetDefaults.DragHandle() },
         modifier = Modifier.fillMaxHeight(0.85f)
     ) {
@@ -78,7 +76,7 @@ fun PredictiveBudgetSheet(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = Color(0xFF9C27B0),
+                            tint = if (MoneyTheme.colors.isDark) Color(0xFFCE93D8) else Color(0xFF9C27B0),
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -86,7 +84,7 @@ fun PredictiveBudgetSheet(
                             text = stringResource(R.string.ai_budget_suggestions),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     IconButton(onClick = onDismiss) {
@@ -110,7 +108,7 @@ fun PredictiveBudgetSheet(
                             icon = Icons.Default.AutoAwesome,
                             title = stringResource(R.string.ai_resting_title),
                             subtitle = stringResource(R.string.ai_resting_subtitle),
-                            iconTint = TextGray
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     is PredictiveBudgetUiState.InsufficientData -> {
@@ -122,6 +120,7 @@ fun PredictiveBudgetSheet(
                         )
                     }
                     is PredictiveBudgetUiState.Success -> {
+                        val isDark = MoneyTheme.colors.isDark
                         LazyColumn(
                             contentPadding = PaddingValues(24.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -130,7 +129,7 @@ fun PredictiveBudgetSheet(
                                 Text(
                                     text = stringResource(R.string.ai_suggests),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = TextGray,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 8.dp)
                                 )
                             }
@@ -139,7 +138,7 @@ fun PredictiveBudgetSheet(
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(20.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(20.dp)) {
@@ -151,12 +150,12 @@ fun PredictiveBudgetSheet(
                                                 modifier = Modifier
                                                     .size(48.dp)
                                                     .clip(CircleShape)
-                                                    .background(Color(0xFFF3E5F5)),
+                                                    .background(if (isDark) Color(0xFF2B1C30) else Color(0xFFF3E5F5)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
                                                     text = prediction.category.firstOrNull()?.toString() ?: "?",
-                                                    color = Color(0xFF9C27B0),
+                                                    color = if (isDark) Color(0xFFCE93D8) else Color(0xFF9C27B0),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 20.sp
                                                 )
@@ -167,12 +166,12 @@ fun PredictiveBudgetSheet(
                                                     text = prediction.category,
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = TextPrimary
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = stringResource(R.string.suggested_amount, prediction.suggestedAmount.toCurrencyString(currencyCode)),
                                                     style = MaterialTheme.typography.labelLarge,
-                                                    color = MediumGreen,
+                                                    color = MaterialTheme.colorScheme.primary,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -183,13 +182,13 @@ fun PredictiveBudgetSheet(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(BackgroundGray, RoundedCornerShape(12.dp))
+                                                .background(MoneyTheme.colors.subtleSurface, RoundedCornerShape(12.dp))
                                                 .padding(12.dp)
                                         ) {
                                             Text(
                                                 text = prediction.rationale,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = TextGray
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         
@@ -229,7 +228,7 @@ private fun LoadingSkeleton() {
                     .height(180.dp)
                     .shimmer(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 // Skeleton content
             }
@@ -261,14 +260,14 @@ private fun EmptyStateMessage(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextGray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }

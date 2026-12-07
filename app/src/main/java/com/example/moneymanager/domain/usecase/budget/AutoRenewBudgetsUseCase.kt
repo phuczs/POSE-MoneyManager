@@ -31,7 +31,8 @@ class AutoRenewBudgetsUseCase @Inject constructor(
      */
     suspend operator fun invoke(
         expiredBudgets: List<BudgetWithProgress>,
-        existingBudgets: List<Budget>
+        existingBudgets: List<Budget>,
+        nowMs: Long = System.currentTimeMillis()
     ): Int {
         var created = 0
 
@@ -39,18 +40,30 @@ class AutoRenewBudgetsUseCase @Inject constructor(
             val budget = budgetWP.budget
             if (!budget.isRecurring) continue
 
-            val (nextStart, nextEnd) = computeNextPeriod(budget)
+            var cursor = budget
+            var periodPair = computeNextPeriod(cursor)
+            var hops = 0
+            val cycleDurationMs = (budget.endDate - budget.startDate).coerceAtLeast(7L * 24 * 60 * 60 * 1000)
+            // Catch up across missed cycles only when more than a full cycle has elapsed since expiry
+            if (nowMs - budget.endDate > cycleDurationMs) {
+                while (periodPair.second < nowMs && hops < MAX_CATCH_UP_HOPS) {
+                    cursor = cursor.copy(startDate = periodPair.first, endDate = periodPair.second)
+                    periodPair = computeNextPeriod(cursor)
+                    hops++
+                }
+            }
+            val (nextStart, nextEnd) = periodPair
 
-            // Idempotent check: skip if a budget for same category in next period already exists
+            // Idempotent check: skip if any budget for same category overlaps or matches the target period
             val alreadyExists = existingBudgets.any { existing ->
-                existing.category == budget.category &&
-                        existing.startDate == nextStart &&
-                        existing.endDate == nextEnd
+                existing.category.equals(budget.category, ignoreCase = true) &&
+                    existing.startDate <= nextEnd &&
+                    existing.endDate >= nextStart
             }
             if (alreadyExists) continue
 
-            // Calculate rollover
-            val rollover = if (budget.rolloverEnabled) {
+            // Carry over unspent amount only from the immediately preceding period
+            val rollover = if (budget.rolloverEnabled && hops == 0) {
                 (budget.effectiveAmount - budgetWP.spentAmount).coerceAtLeast(0.0)
             } else {
                 0.0
@@ -78,6 +91,8 @@ class AutoRenewBudgetsUseCase @Inject constructor(
     }
 
     companion object {
+        private const val MAX_CATCH_UP_HOPS = 24
+
         /**
          * Computes the next period's start and end timestamps based on the budget's [BudgetPeriod].
          *

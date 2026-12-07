@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,12 +31,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.DnaAxis
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 
 /**
  * Custom animated 4-axis diamond radar chart visualizing the user's Financial DNA scores.
@@ -73,24 +75,29 @@ fun FinancialDnaRadarChart(
     val bottomLabel = stringResource(R.string.dna_axis_consistent)
     val leftLabel = stringResource(R.string.dna_axis_targeted)
 
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val ringColor = MoneyTheme.colors.divider
+    val axisLineColor = MoneyTheme.colors.subtleBorder
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(280.dp),
+            .heightIn(min = 280.dp)
+            .height(290.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 64.dp, vertical = 48.dp)
+                .padding(horizontal = 72.dp, vertical = 48.dp)
         ) {
             val cx = size.width / 2f
             val cy = size.height / 2f
             val radius = (minOf(size.width, size.height) / 2f).coerceAtLeast(1f)
             val center = Offset(cx, cy)
 
-            val ringColor = Color(0xFFDDE5E3)
-            val axisLineColor = Color(0xFFC8D5D2)
+            val outerRingStroke = 1.2.dp.toPx()
+            val innerRingStroke = 0.8.dp.toPx()
 
             // 1. Concentric diamond grid rings (25%, 50%, 75%, 100%)
             listOf(0.25f, 0.50f, 0.75f, 1.0f).forEachIndexed { idx, fraction ->
@@ -105,13 +112,13 @@ fun FinancialDnaRadarChart(
                 drawPath(
                     path = ringPath,
                     color = if (idx == 3) axisLineColor else ringColor,
-                    style = Stroke(width = if (idx == 3) 2.5f else 1.5f)
+                    style = Stroke(width = if (idx == 3) outerRingStroke else innerRingStroke)
                 )
             }
 
             // 2. Crosshair axis lines
-            drawLine(axisLineColor, Offset(cx, cy - radius), Offset(cx, cy + radius), strokeWidth = 1.5f)
-            drawLine(axisLineColor, Offset(cx - radius, cy), Offset(cx + radius, cy), strokeWidth = 1.5f)
+            drawLine(axisLineColor, Offset(cx, cy - radius), Offset(cx, cy + radius), strokeWidth = innerRingStroke)
+            drawLine(axisLineColor, Offset(cx - radius, cy), Offset(cx + radius, cy), strokeWidth = innerRingStroke)
 
             // 3. Animated DNA polygon vertices
             val anim = progress.value
@@ -151,7 +158,7 @@ fun FinancialDnaRadarChart(
                 path = dataPath,
                 color = accentColor,
                 style = Stroke(
-                    width = 5f,
+                    width = 2.2.dp.toPx(),
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round
                 )
@@ -169,18 +176,18 @@ fun FinancialDnaRadarChart(
                 if (isSelected) {
                     drawCircle(
                         color = accentColor.copy(alpha = 0.24f),
-                        radius = 18f,
+                        radius = 8.dp.toPx(),
                         center = point
                     )
                 }
                 drawCircle(
-                    color = Color.White,
-                    radius = if (isSelected) 10f else 8f,
+                    color = surfaceColor,
+                    radius = if (isSelected) 4.5.dp.toPx() else 3.5.dp.toPx(),
                     center = point
                 )
                 drawCircle(
                     color = accentColor,
-                    radius = if (isSelected) 6.5f else 5f,
+                    radius = if (isSelected) 3.dp.toPx() else 2.2.dp.toPx(),
                     center = point
                 )
             }
@@ -237,6 +244,7 @@ private fun RadarAxisLabel(
 ) {
     Column(
         modifier = modifier
+            .widthIn(max = 80.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -251,8 +259,10 @@ private fun RadarAxisLabel(
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 11.sp
             ),
-            color = if (isSelected) accentColor else TextPrimary,
-            textAlign = TextAlign.Center
+            color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = "$score%",
@@ -261,7 +271,7 @@ private fun RadarAxisLabel(
                 fontSize = 11.sp,
                 fontFeatureSettings = "tnum"
             ),
-            color = if (isSelected) accentColor else TextGray,
+            color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }

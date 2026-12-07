@@ -7,7 +7,9 @@ import com.example.moneymanager.domain.model.Budget
 import com.example.moneymanager.domain.model.PredictedBudget
 import com.example.moneymanager.domain.repository.SettingsRepository
 import com.example.moneymanager.domain.usecase.ai.GetPredictiveBudgetsUseCase
+import com.example.moneymanager.domain.usecase.budget.GetAllBudgetsUseCase
 import com.example.moneymanager.domain.usecase.budget.SaveBudgetUseCase
+import com.example.moneymanager.domain.usecase.budget.UpdateBudgetUseCase
 import com.example.moneymanager.domain.usecase.category.GetAllCategoriesUseCase
 import com.example.moneymanager.domain.usecase.transaction.GetAllTransactionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +27,8 @@ class PredictiveBudgetViewModel @Inject constructor(
     private val getPredictiveBudgetsUseCase: GetPredictiveBudgetsUseCase,
     private val getAllTransactionsUseCase: GetAllTransactionsUseCase,
     private val saveBudgetUseCase: SaveBudgetUseCase,
+    private val updateBudgetUseCase: UpdateBudgetUseCase,
+    private val getAllBudgetsUseCase: GetAllBudgetsUseCase,
     private val getAllCategoriesUseCase: GetAllCategoriesUseCase,
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
@@ -92,14 +96,25 @@ class PredictiveBudgetViewModel @Inject constructor(
                 calendar.set(Calendar.SECOND, 59)
                 val endDate = calendar.timeInMillis
 
-                val budget = Budget(
-                    category = prediction.category,
-                    allocatedAmount = prediction.suggestedAmount,
-                    startDate = startDate,
-                    endDate = endDate
-                )
+                val existingOverlap = withTimeoutOrNull(2_000) {
+                    getAllBudgetsUseCase().first()
+                }.orEmpty().firstOrNull {
+                    it.category.equals(prediction.category, ignoreCase = true) &&
+                        it.startDate <= endDate &&
+                        it.endDate >= startDate
+                }
 
-                saveBudgetUseCase(budget)
+                if (existingOverlap != null) {
+                    updateBudgetUseCase(existingOverlap.copy(allocatedAmount = prediction.suggestedAmount))
+                } else {
+                    val budget = Budget(
+                        category = prediction.category,
+                        allocatedAmount = prediction.suggestedAmount,
+                        startDate = startDate,
+                        endDate = endDate
+                    )
+                    saveBudgetUseCase(budget)
+                }
 
                 _confirmedBudgetMessage.value = if (languageCode == "vi") {
                     "Đã thêm ngân sách cho \"${prediction.category}\" ✓"

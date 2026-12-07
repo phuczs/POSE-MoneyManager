@@ -10,9 +10,9 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.userProfileChangeRequest
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -37,15 +37,20 @@ class FirebaseAuthRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth
 ) : AuthRepository {
 
-    override val currentUser: Flow<User?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            trySend(firebaseAuth.currentUser?.toDomain())
-        }
-        auth.addAuthStateListener(listener)
-        awaitClose { auth.removeAuthStateListener(listener) }
+    private val _currentUser = MutableStateFlow(auth.currentUser?.toDomain())
+    private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        _currentUser.value = firebaseAuth.currentUser?.toDomain()
     }
 
-    override val isUserAuthenticated: Flow<Boolean> = currentUser.map { it != null }
+    init {
+        auth.addAuthStateListener(authListener)
+    }
+
+    override val currentUser: Flow<User?> = _currentUser.asStateFlow()
+
+    override val isUserAuthenticated: Flow<Boolean> = _currentUser.map { it != null }
+
+    override fun getCurrentUserSnapshot(): User? = _currentUser.value ?: auth.currentUser?.toDomain()
 
     override suspend fun signIn(email: String, password: String): Result<User> {
         return try {

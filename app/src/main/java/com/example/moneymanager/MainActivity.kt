@@ -1,14 +1,16 @@
 package com.example.moneymanager
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
+import com.example.moneymanager.domain.model.AppThemeMode
 import com.example.moneymanager.ui.navigation.MainContainer
 import com.example.moneymanager.ui.theme.MoneyManagerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,9 +53,31 @@ class MainActivity : FragmentActivity() {
             val authViewModel: AuthViewModel = hiltViewModel()
             val securityViewModel: SecurityViewModel = hiltViewModel()
             val accentColorHex by authViewModel.accentColorHex.collectAsState()
+            val themeMode by authViewModel.themeMode.collectAsState()
             val currentLanguage by authViewModel.currentLanguage.collectAsState()
             val isLocked by securityViewModel.isLocked.collectAsState()
             val isFlagSecure by securityViewModel.isFlagSecureEnabled.collectAsState()
+
+            val isDarkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(isDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    }
+                )
+            }
 
             LaunchedEffect(isFlagSecure) {
                 if (isFlagSecure) {
@@ -107,7 +131,10 @@ class MainActivity : FragmentActivity() {
                 LocalContext provides updatedContext,
                 LocalConfiguration provides updatedConfiguration
             ) {
-                MoneyManagerTheme(customAccentColor = customAccentColor) {
+                MoneyManagerTheme(
+                    darkTheme = isDarkTheme,
+                    customAccentColor = customAccentColor
+                ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
@@ -162,5 +189,10 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        com.example.moneymanager.widget.MoneyManagerWidgetProvider.updateAllWidgets(this)
     }
 }

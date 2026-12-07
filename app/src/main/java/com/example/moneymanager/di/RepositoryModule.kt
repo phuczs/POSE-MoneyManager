@@ -85,4 +85,10 @@ abstract class RepositoryModule {
     abstract fun bindBalanceChangeRepository(
         impl: com.example.moneymanager.data.repository.RoomBalanceChangeRepositoryImpl
     ): com.example.moneymanager.domain.repository.BalanceChangeRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        impl: com.example.moneymanager.data.repository.RoomNotificationRepositoryImpl
+    ): com.example.moneymanager.domain.repository.NotificationRepository
 }

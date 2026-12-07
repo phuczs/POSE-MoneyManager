@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -41,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.moneymanager.data.model.User
+import com.example.moneymanager.domain.model.AppThemeMode
 import com.example.moneymanager.ui.theme.MediumGreen
 import com.example.moneymanager.ui.viewmodel.AuthViewModel
 import com.example.moneymanager.ui.viewmodel.SecurityViewModel
@@ -62,6 +64,8 @@ fun ProfileScreen(
     val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle(initialValue = null)
     val isNotificationsEnabled by authViewModel.isNotificationsEnabled.collectAsStateWithLifecycle(initialValue = true)
     val isDeveloperModeEnabled by authViewModel.isDeveloperModeEnabled.collectAsStateWithLifecycle()
+    val ollamaBaseUrl by authViewModel.ollamaBaseUrl.collectAsStateWithLifecycle()
+    val themeMode by authViewModel.themeMode.collectAsStateWithLifecycle()
     val isLockEnabled by securityViewModel.isLockEnabled.collectAsStateWithLifecycle()
     val lockTimeoutMinutes by securityViewModel.lockTimeoutMinutes.collectAsStateWithLifecycle()
     val isFlagSecureEnabled by securityViewModel.isFlagSecureEnabled.collectAsStateWithLifecycle()
@@ -71,9 +75,11 @@ fun ProfileScreen(
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showImagePickerDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showThemeModeDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showWidgetDialog by remember { mutableStateOf(false) }
     var showTimeoutDialog by remember { mutableStateOf(false) }
+    var showOllamaUrlDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
 
@@ -110,26 +116,32 @@ fun ProfileScreen(
                     )
                 )
             )
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Header with profile picture and basic info
+        // Header with profile picture and basic info (full-bleed width)
         ProfileHeader(
             user = currentUser,
             onEditPhotoClick = { showImagePickerDialog = true }
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Column(
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .fillMaxWidth()
+        ) {
+            Spacer(modifier = Modifier.height(12.dp))
 
-        // Signature Financial DNA Banner Card
-        FinancialDnaEntryCard(
-            onClick = onNavigateToFinancialDna,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
+            // Signature Financial DNA Banner Card
+            FinancialDnaEntryCard(
+                onClick = onNavigateToFinancialDna,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
 
-        Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-        // Profile options
-        ProfileContent(
+            // Profile options
+            ProfileContent(
             user = currentUser,
             isNotificationsEnabled = isNotificationsEnabled,
             isLockEnabled = isLockEnabled,
@@ -148,6 +160,10 @@ fun ProfileScreen(
             isDeveloperModeEnabled = isDeveloperModeEnabled,
             onToggleDeveloperMode = { authViewModel.setDeveloperModeEnabled(it) },
             onNavigateToBankSandbox = onNavigateToBankSandbox,
+            ollamaBaseUrl = ollamaBaseUrl,
+            onEditOllamaUrlClick = { showOllamaUrlDialog = true },
+            themeMode = themeMode,
+            onThemeModeClick = { showThemeModeDialog = true },
             onLanguageClick = { showLanguageDialog = true },
             onThemeClick = { showThemeDialog = true },
             onWidgetLayoutClick = { showWidgetDialog = true },
@@ -165,6 +181,7 @@ fun ProfileScreen(
         )
 
         Spacer(modifier = Modifier.height(32.dp))
+        }
     }
 
     // --- Dialogs ---
@@ -228,6 +245,17 @@ fun ProfileScreen(
         )
     }
 
+    if (showThemeModeDialog) {
+        ThemeModeSelectionDialog(
+            currentMode = themeMode,
+            onDismiss = { showThemeModeDialog = false },
+            onModeSelected = { selectedMode ->
+                authViewModel.setThemeMode(selectedMode)
+                showThemeModeDialog = false
+            }
+        )
+    }
+
     if (showThemeDialog) {
         ThemeSelectionDialog(
             currentHex = authViewModel.accentColorHex.collectAsState(initial = "").value,
@@ -246,6 +274,19 @@ fun ProfileScreen(
             onOrderSaved = { newOrder ->
                 authViewModel.setDashboardWidgetsOrder(newOrder)
                 showWidgetDialog = false
+            }
+        )
+    }
+
+    if (showOllamaUrlDialog) {
+        val savedMsg = stringResource(R.string.ollama_endpoint_saved)
+        OllamaUrlDialog(
+            currentUrl = ollamaBaseUrl,
+            onDismiss = { showOllamaUrlDialog = false },
+            onSave = { newUrl ->
+                authViewModel.setOllamaBaseUrl(newUrl)
+                showOllamaUrlDialog = false
+                android.widget.Toast.makeText(context, savedMsg, android.widget.Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -428,6 +469,10 @@ private fun ProfileContent(
     isDeveloperModeEnabled: Boolean,
     onToggleDeveloperMode: (Boolean) -> Unit,
     onNavigateToBankSandbox: () -> Unit,
+    ollamaBaseUrl: String,
+    onEditOllamaUrlClick: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeClick: () -> Unit,
     onToggleNotifications: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -490,6 +535,22 @@ private fun ProfileContent(
             title = stringResource(R.string.language),
             subtitle = stringResource(R.string.language_options),
             onClick = onLanguageClick
+        )
+
+        val currentThemeLabel = when (themeMode) {
+            AppThemeMode.SYSTEM -> stringResource(R.string.appearance_mode_system)
+            AppThemeMode.LIGHT -> stringResource(R.string.appearance_mode_light)
+            AppThemeMode.DARK -> stringResource(R.string.appearance_mode_dark)
+        }
+        ProfileOption(
+            icon = when (themeMode) {
+                AppThemeMode.DARK -> Icons.Default.DarkMode
+                AppThemeMode.LIGHT -> Icons.Default.LightMode
+                AppThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+            },
+            title = stringResource(R.string.appearance_mode_title),
+            subtitle = currentThemeLabel,
+            onClick = onThemeModeClick
         )
 
         ProfileOption(
@@ -568,6 +629,13 @@ private fun ProfileContent(
                 title = stringResource(R.string.bank_open_sandbox),
                 subtitle = stringResource(R.string.sandbox_title),
                 onClick = onNavigateToBankSandbox
+            )
+
+            ProfileOption(
+                icon = Icons.Default.Cloud,
+                title = stringResource(R.string.ollama_endpoint_title),
+                subtitle = ollamaBaseUrl,
+                onClick = onEditOllamaUrlClick
             )
         }
 
@@ -843,7 +911,7 @@ private fun ChangePasswordDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.change_password)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = currentPassword,
                     onValueChange = { currentPassword = it },
@@ -965,7 +1033,7 @@ private fun ImagePickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.update_profile_photo)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.enter_image_url))
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
@@ -1101,7 +1169,10 @@ fun ThemeSelectionDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_accent_color)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 predefinedColors.forEach { (name, hex) ->
                     val color = androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex))
                     Row(
@@ -1157,7 +1228,10 @@ fun WidgetLayoutDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dashboard_widgets)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.select_widgets_to_show),
                     style = MaterialTheme.typography.bodyMedium,
@@ -1196,6 +1270,143 @@ fun WidgetLayoutDialog(
         },
         confirmButton = {
             Button(onClick = { onOrderSaved(workingOrder) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun ThemeModeSelectionDialog(
+    currentMode: AppThemeMode,
+    onDismiss: () -> Unit,
+    onModeSelected: (AppThemeMode) -> Unit
+) {
+    val options = listOf(
+        Triple(AppThemeMode.SYSTEM, stringResource(R.string.appearance_mode_system), Icons.Default.BrightnessAuto),
+        Triple(AppThemeMode.LIGHT, stringResource(R.string.appearance_mode_light), Icons.Default.LightMode),
+        Triple(AppThemeMode.DARK, stringResource(R.string.appearance_mode_dark), Icons.Default.DarkMode)
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.appearance_mode_dialog_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                options.forEach { (mode, label, icon) ->
+                    val isSelected = currentMode == mode
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                else Color.Transparent
+                            )
+                            .clickable { onModeSelected(mode) }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun OllamaUrlDialog(
+    currentUrl: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var urlInput by remember(currentUrl) { mutableStateOf(currentUrl) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ollama_endpoint_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.ollama_endpoint_dialog_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = urlInput,
+                    onValueChange = { urlInput = it },
+                    label = { Text(stringResource(R.string.ollama_endpoint_label)) },
+                    placeholder = { Text("https://xxxx.trycloudflare.com/") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = { onSave("") },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ollama_endpoint_reset),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { urlInput = "http://10.0.2.2:11434/" },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ollama_endpoint_emulator),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(urlInput) },
+                enabled = urlInput.isNotBlank()
+            ) {
                 Text(stringResource(R.string.save))
             }
         },

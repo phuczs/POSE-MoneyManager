@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Speed
@@ -42,11 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.BudgetWithProgress
-import com.example.moneymanager.ui.theme.DarkGreen
-import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.util.toCurrencyString
 
 /**
@@ -60,7 +58,9 @@ fun CategoryInsightCard(
     budgetWP: BudgetWithProgress,
     currencyCode: String,
     onViewHistoryClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    transactionsCount: Int = 0,
+    onViewTransactionsClick: (() -> Unit)? = null
 ) {
     val budget = budgetWP.budget
     val now = System.currentTimeMillis()
@@ -75,7 +75,7 @@ fun CategoryInsightCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFF8F9FA))
+            .background(MoneyTheme.colors.subtleSurface)
             .padding(12.dp)
     ) {
         // Pacing Row
@@ -88,21 +88,21 @@ fun CategoryInsightCard(
                 Icon(
                     imageVector = Icons.Default.Speed,
                     contentDescription = null,
-                    tint = if (isAheadOfPace) Color(0xFFE65100) else MediumGreen,
+                    tint = if (isAheadOfPace) MoneyTheme.colors.warningColor else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.pace_title),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Text(
                 text = if (isAheadOfPace) stringResource(R.string.pace_ahead) else stringResource(R.string.pace_on_track),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isAheadOfPace) Color(0xFFE65100) else DarkGreen
+                color = if (isAheadOfPace) MoneyTheme.colors.warningColor else MaterialTheme.colorScheme.primary
             )
         }
 
@@ -116,7 +116,7 @@ fun CategoryInsightCard(
             Text(
                 text = stringResource(R.string.time_elapsed_format, (timeProgress * 100).toInt()),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(8.dp))
             LinearProgressIndicator(
@@ -125,8 +125,8 @@ fun CategoryInsightCard(
                     .weight(1f)
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = Color.LightGray,
-                trackColor = Color(0xFFE0E0E0)
+                color = MaterialTheme.colorScheme.outlineVariant,
+                trackColor = MoneyTheme.colors.divider
             )
         }
 
@@ -139,7 +139,7 @@ fun CategoryInsightCard(
             Text(
                 text = stringResource(R.string.budget_spent_format, (spendProgress * 100).toInt()),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(8.dp))
             LinearProgressIndicator(
@@ -148,26 +148,22 @@ fun CategoryInsightCard(
                     .weight(1f)
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = if (isAheadOfPace) Color(0xFFFFA000) else MediumGreen,
-                trackColor = Color(0xFFE0E0E0)
+                color = if (isAheadOfPace) MoneyTheme.colors.warningColor else MediumGreen,
+                trackColor = MoneyTheme.colors.divider
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+        HorizontalDivider(color = MoneyTheme.colors.divider)
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Daily Allowance + History Button Row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        // Daily Allowance + Action Buttons Row
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column {
                 Text(
                     text = stringResource(R.string.daily_allowance_total),
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = stringResource(
@@ -175,32 +171,65 @@ fun CategoryInsightCard(
                         budgetWP.dailyAllowance.toCurrencyString(currencyCode)
                     ),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = DarkGreen
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            FilledTonalButton(
-                onClick = onViewHistoryClick,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MediumGreen.copy(alpha = 0.12f),
-                    contentColor = MediumGreen
-                ),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    horizontal = 12.dp,
-                    vertical = 6.dp
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.History,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.view_history),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                )
+                if (onViewTransactionsClick != null) {
+                    FilledTonalButton(
+                        onClick = onViewTransactionsClick,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            contentColor = MaterialTheme.colorScheme.primary
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 10.dp,
+                            vertical = 6.dp
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${stringResource(R.string.transactions)} ($transactionsCount)",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+
+                FilledTonalButton(
+                    onClick = onViewHistoryClick,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                        contentColor = MaterialTheme.colorScheme.secondary
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 6.dp
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.view_history),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
             }
         }
     }

@@ -57,12 +57,21 @@ class BankNotificationListenerService : NotificationListenerService() {
         val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.joinToString("\n") { it?.toString().orEmpty() }
             .orEmpty()
+        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
 
-        val body = when {
-            bigText.isNotBlank() -> bigText
-            textLines.isNotBlank() -> textLines
-            else -> text
+        val bodyParts = mutableListOf<String>()
+        fun appendDistinct(rawPart: String) {
+            val trimmed = rawPart.trim()
+            if (trimmed.isBlank()) return
+            if (bodyParts.any { it.contains(trimmed, ignoreCase = true) }) return
+            bodyParts.removeAll { trimmed.contains(it, ignoreCase = true) }
+            bodyParts.add(trimmed)
         }
+        appendDistinct(bigText)
+        appendDistinct(textLines)
+        appendDistinct(text)
+        appendDistinct(subText)
+        val body = bodyParts.joinToString("\n")
         if (title.isBlank() && body.isBlank()) return
 
         val postTime = sbn.postTime.takeIf { it > 0L } ?: System.currentTimeMillis()

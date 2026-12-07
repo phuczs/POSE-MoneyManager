@@ -2,7 +2,9 @@ package com.example.moneymanager.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -47,6 +49,7 @@ fun ExportOptionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -150,7 +153,7 @@ fun ExportOptionsBottomSheet(
                 onClick = { onExport(selectedFormat, selectedRange) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .defaultMinSize(minHeight = 50.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MediumGreen)
             ) {

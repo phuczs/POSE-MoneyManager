@@ -51,8 +51,7 @@ import com.example.moneymanager.domain.model.AnomalySeverity
 import com.example.moneymanager.domain.model.Transaction
 import com.example.moneymanager.domain.model.TransactionAnomaly
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.util.toCurrencyString
 import com.example.moneymanager.util.toDate
 import java.text.SimpleDateFormat
@@ -60,26 +59,75 @@ import java.util.Locale
 
 private data class AnomalyPalette(
     val accent: Color,
+    val onAccent: Color,
     val surface: Color,
+    val container: Color,
+    val onContainer: Color,
     val border: Color
 )
 
-private fun paletteFor(severity: AnomalySeverity): AnomalyPalette = when (severity) {
-    AnomalySeverity.HIGH -> AnomalyPalette(
-        accent = Color(0xFFC62828),
-        surface = Color(0xFFFFF1F1),
-        border = Color(0xFFFFCDD2)
-    )
-    AnomalySeverity.MEDIUM -> AnomalyPalette(
-        accent = Color(0xFFD97706),
-        surface = Color(0xFFFFF8EB),
-        border = Color(0xFFFDE0A8)
-    )
-    AnomalySeverity.LOW -> AnomalyPalette(
-        accent = Color(0xFF3949AB),
-        surface = Color(0xFFF1F3FC),
-        border = Color(0xFFC5CAE9)
-    )
+@Composable
+private fun paletteFor(severity: AnomalySeverity): AnomalyPalette {
+    val isDark = MoneyTheme.colors.isDark
+    return when (severity) {
+        AnomalySeverity.HIGH -> if (isDark) {
+            AnomalyPalette(
+                accent = Color(0xFFFFB4AB),
+                onAccent = Color(0xFF690005),
+                surface = Color(0xFF3E1416),
+                container = Color(0xFF93000A),
+                onContainer = Color(0xFFFFDAD6),
+                border = Color(0xFFFFB4AB).copy(alpha = 0.30f)
+            )
+        } else {
+            AnomalyPalette(
+                accent = Color(0xFFBA1A1A),
+                onAccent = Color.White,
+                surface = Color(0xFFFFDAD6).copy(alpha = 0.45f),
+                container = Color(0xFFFFDAD6),
+                onContainer = Color(0xFF93000A),
+                border = Color(0xFFBA1A1A).copy(alpha = 0.25f)
+            )
+        }
+        AnomalySeverity.MEDIUM -> if (isDark) {
+            AnomalyPalette(
+                accent = Color(0xFFFFB74D),
+                onAccent = Color(0xFF3B2400),
+                surface = Color(0xFF2B2112),
+                container = Color(0xFF4A3616),
+                onContainer = Color(0xFFFFE0B2),
+                border = Color(0xFF5C431C)
+            )
+        } else {
+            AnomalyPalette(
+                accent = Color(0xFFD97706),
+                onAccent = Color.White,
+                surface = Color(0xFFFFF8EB),
+                container = Color(0xFFFEF3C7),
+                onContainer = Color(0xFF92400E),
+                border = Color(0xFFFDE0A8)
+            )
+        }
+        AnomalySeverity.LOW -> if (isDark) {
+            AnomalyPalette(
+                accent = Color(0xFF9FA8DA),
+                onAccent = Color(0xFF1A237E),
+                surface = Color(0xFF191D32),
+                container = Color(0xFF283593),
+                onContainer = Color(0xFFE8EAF6),
+                border = Color(0xFF333B63)
+            )
+        } else {
+            AnomalyPalette(
+                accent = Color(0xFF3949AB),
+                onAccent = Color.White,
+                surface = Color(0xFFF1F3FC),
+                container = Color(0xFFE8EAF6),
+                onContainer = Color(0xFF1A237E),
+                border = Color(0xFFC5CAE9)
+            )
+        }
+    }
 }
 
 /**
@@ -109,15 +157,15 @@ fun AnomalyAlertBanner(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(palette.accent.copy(alpha = 0.14f)),
+                    .background(palette.container),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.GppMaybe,
                     contentDescription = null,
-                    tint = palette.accent,
+                    tint = palette.onContainer,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -126,23 +174,24 @@ fun AnomalyAlertBanner(
                 Text(
                     text = stringResource(R.string.anomaly_banner_title),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = palette.accent
+                    color = palette.onContainer
                 )
                 Text(
                     text = stringResource(R.string.anomaly_banner_count, anomaliesCount),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextPrimary.copy(alpha = 0.8f)
+                    color = palette.onContainer.copy(alpha = 0.85f)
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = CircleShape,
                 color = palette.accent
             ) {
                 Text(
                     text = stringResource(R.string.anomaly_banner_review),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.onAccent,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
         }
@@ -163,30 +212,29 @@ fun AnomalyBadgePill(
 
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .clickable { onClick() },
-        shape = RoundedCornerShape(8.dp),
-        color = palette.surface,
-        border = BorderStroke(0.8.dp, palette.border)
+        shape = CircleShape,
+        color = palette.container
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.WarningAmber,
                 contentDescription = null,
-                tint = palette.accent,
+                tint = palette.onContainer,
                 modifier = Modifier.size(12.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = anomaly.title(languageCode),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
                 ),
-                color = palette.accent,
+                color = palette.onContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -234,7 +282,7 @@ fun AnomalyReviewDialog(
             Text(
                 text = anomaly.title(languageCode),
                 fontWeight = FontWeight.ExtraBold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
@@ -254,7 +302,7 @@ fun AnomalyReviewDialog(
                             Text(
                                 text = transaction.category,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = transaction.amount.toCurrencyString(currencyCode),
@@ -270,7 +318,7 @@ fun AnomalyReviewDialog(
                             Text(
                                 text = transaction.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextGray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -279,7 +327,7 @@ fun AnomalyReviewDialog(
                         Text(
                             text = dateStr,
                             style = MaterialTheme.typography.labelSmall,
-                            color = TextGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -287,7 +335,7 @@ fun AnomalyReviewDialog(
                 Text(
                     text = anomaly.explanation(languageCode),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         },
@@ -305,7 +353,7 @@ fun AnomalyReviewDialog(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onEdit) {
-                    Text(stringResource(R.string.anomaly_action_edit), color = TextPrimary)
+                    Text(stringResource(R.string.anomaly_action_edit), color = MaterialTheme.colorScheme.onSurface)
                 }
                 TextButton(onClick = onDelete) {
                     Text(
@@ -338,7 +386,7 @@ fun AnomalyReviewBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -350,13 +398,13 @@ fun AnomalyReviewBottomSheet(
             Text(
                 text = stringResource(R.string.anomaly_sheet_title, flaggedItems.size),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.anomaly_sheet_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = TextGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -398,7 +446,7 @@ fun AnomalyReviewBottomSheet(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFeatureSettings = "tnum"
                                     ),
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
 
@@ -406,7 +454,7 @@ fun AnomalyReviewBottomSheet(
                             Text(
                                 text = anomaly.explanation(languageCode),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextPrimary.copy(alpha = 0.85f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))

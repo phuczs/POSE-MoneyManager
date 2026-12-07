@@ -36,6 +36,14 @@ android {
         val geminiApiKey = properties.getProperty("geminiApiKey") ?: System.getenv("GEMINI_API_KEY") ?: ""
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
 
+        val rawOllamaUrl = (properties.getProperty("ollamaBaseUrl")
+            ?: System.getenv("OLLAMA_BASE_URL")
+            ?: "")
+            .trim()
+            .ifBlank { "https://mens-telephone-possibly-measuring.trycloudflare.com/" }
+        val ollamaBaseUrl = if (rawOllamaUrl.endsWith("/")) rawOllamaUrl else "$rawOllamaUrl/"
+        buildConfigField("String", "OLLAMA_BASE_URL", "\"$ollamaBaseUrl\"")
+
     }
 
     buildTypes {

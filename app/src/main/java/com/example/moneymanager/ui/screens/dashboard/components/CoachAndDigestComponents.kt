@@ -56,8 +56,7 @@ import com.example.moneymanager.domain.model.NudgeTone
 import com.example.moneymanager.domain.model.WeeklyDigest
 import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.WeeklyDigestUiState
 import com.example.moneymanager.util.toCurrencyString
 import java.text.SimpleDateFormat
@@ -72,31 +71,71 @@ private data class CoachPalette(
     val titleColor: Color
 )
 
-private fun paletteForTone(tone: NudgeTone): CoachPalette = when (tone) {
-    NudgeTone.URGENT -> CoachPalette(
-        accent = Color(0xFFC62828),
-        container = Color(0xFFFFF3F3),
-        border = Color(0xFFFFCDD2),
-        titleColor = Color(0xFF8E1B1B)
-    )
-    NudgeTone.WARNING -> CoachPalette(
-        accent = Color(0xFFD97706),
-        container = Color(0xFFFFF9EE),
-        border = Color(0xFFFBE0AE),
-        titleColor = Color(0xFF92400E)
-    )
-    NudgeTone.CELEBRATION -> CoachPalette(
-        accent = MediumGreen,
-        container = Color(0xFFEDF8F4),
-        border = Color(0xFFC2E8DB),
-        titleColor = DarkGreen
-    )
-    NudgeTone.GENTLE -> CoachPalette(
-        accent = Color(0xFF1565C0),
-        container = Color(0xFFF1F6FD),
-        border = Color(0xFFCBDCF6),
-        titleColor = Color(0xFF0D47A1)
-    )
+@Composable
+private fun paletteForTone(tone: NudgeTone): CoachPalette {
+    val isDark = MoneyTheme.colors.isDark
+    return when (tone) {
+        NudgeTone.URGENT -> if (isDark) {
+            CoachPalette(
+                accent = Color(0xFFEF5350),
+                container = Color(0xFF2D1617),
+                border = Color(0xFF5C2629),
+                titleColor = Color(0xFFFFB4AB)
+            )
+        } else {
+            CoachPalette(
+                accent = Color(0xFFC62828),
+                container = Color(0xFFFFF3F3),
+                border = Color(0xFFFFCDD2),
+                titleColor = Color(0xFF8E1B1B)
+            )
+        }
+        NudgeTone.WARNING -> if (isDark) {
+            CoachPalette(
+                accent = Color(0xFFFFB74D),
+                container = Color(0xFF2B2112),
+                border = Color(0xFF5C431C),
+                titleColor = Color(0xFFFFE0B2)
+            )
+        } else {
+            CoachPalette(
+                accent = Color(0xFFD97706),
+                container = Color(0xFFFFF9EE),
+                border = Color(0xFFFBE0AE),
+                titleColor = Color(0xFF92400E)
+            )
+        }
+        NudgeTone.CELEBRATION -> if (isDark) {
+            CoachPalette(
+                accent = Color(0xFF4DB6AC),
+                container = Color(0xFF132924),
+                border = Color(0xFF234D43),
+                titleColor = Color(0xFFB2DFDB)
+            )
+        } else {
+            CoachPalette(
+                accent = MediumGreen,
+                container = Color(0xFFEDF8F4),
+                border = Color(0xFFC2E8DB),
+                titleColor = DarkGreen
+            )
+        }
+        NudgeTone.GENTLE -> if (isDark) {
+            CoachPalette(
+                accent = Color(0xFF64B5F6),
+                container = Color(0xFF132232),
+                border = Color(0xFF23405E),
+                titleColor = Color(0xFFBBDEFB)
+            )
+        } else {
+            CoachPalette(
+                accent = Color(0xFF1565C0),
+                container = Color(0xFFF1F6FD),
+                border = Color(0xFFCBDCF6),
+                titleColor = Color(0xFF0D47A1)
+            )
+        }
+    }
 }
 
 /**
@@ -147,7 +186,7 @@ fun ProactiveCoachBanner(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Dismiss",
-                        tint = TextGray,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -164,7 +203,7 @@ fun ProactiveCoachBanner(
             Text(
                 text = nudge.message,
                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
-                color = TextPrimary.copy(alpha = 0.86f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -318,7 +357,7 @@ fun WeeklyDigestBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFFF6F8F7),
+        containerColor = MaterialTheme.colorScheme.background,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         when (digestState) {
@@ -329,7 +368,7 @@ fun WeeklyDigestBottomSheet(
                         .height(240.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = MediumGreen)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
             is WeeklyDigestUiState.Empty -> {
@@ -344,7 +383,7 @@ fun WeeklyDigestBottomSheet(
                     Text(
                         text = stringResource(R.string.weekly_digest_empty),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -392,20 +431,20 @@ private fun WeeklyDigestSheetBody(
                 Text(
                     text = stringResource(R.string.weekly_digest_title),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = rangeLabel,
                     style = MaterialTheme.typography.labelMedium,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             IconButton(onClick = onRefreshClick, enabled = !isRefreshing) {
                 if (isRefreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MediumGreen)
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 } else {
-                    Icon(Icons.Default.Refresh, contentDescription = null, tint = MediumGreen)
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -489,18 +528,18 @@ private fun WeeklyDigestSheetBody(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE6ECEA))
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.weekly_digest_top_categories),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    val barColors = listOf(MediumGreen, Color(0xFF00838F), Color(0xFFD97706))
+                    val barColors = listOf(MaterialTheme.colorScheme.primary, MoneyTheme.colors.infoContent, MoneyTheme.colors.warningColor)
                     digest.topCategories.forEachIndexed { idx, cat ->
-                        val color = barColors.getOrElse(idx) { MediumGreen }
+                        val color = barColors.getOrElse(idx) { MaterialTheme.colorScheme.primary }
                         Column {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -509,7 +548,7 @@ private fun WeeklyDigestSheetBody(
                                 Text(
                                     text = cat.category,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = "${cat.amount.toCurrencyString(currencyCode)} (${cat.sharePercent.toInt()}%)",
@@ -517,7 +556,7 @@ private fun WeeklyDigestSheetBody(
                                         fontWeight = FontWeight.Bold,
                                         fontFeatureSettings = "tnum"
                                     ),
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Spacer(modifier = Modifier.height(5.dp))
@@ -526,7 +565,7 @@ private fun WeeklyDigestSheetBody(
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(99.dp))
-                                    .background(Color(0xFFECF0EF))
+                                    .background(MoneyTheme.colors.divider)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -545,14 +584,14 @@ private fun WeeklyDigestSheetBody(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFFF5F7F6))
+                                .background(MoneyTheme.colors.neutralChipBg)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 text = stringResource(R.string.weekly_digest_peak_day),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = "${digest.highestSpendDayLabel} · ${digest.highestSpendDayAmount.toCurrencyString(currencyCode)}",
@@ -560,7 +599,7 @@ private fun WeeklyDigestSheetBody(
                                     fontWeight = FontWeight.Bold,
                                     fontFeatureSettings = "tnum"
                                 ),
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -572,39 +611,40 @@ private fun WeeklyDigestSheetBody(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFE6ECEA))
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
-                        tint = MediumGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.weekly_digest_ai_commentary),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = digest.aiSummary,
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
 
         // Actionable Tip Card — warm amber tint
+        val isDark = MoneyTheme.colors.isDark
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFFFFF8EE),
-            border = BorderStroke(1.dp, Color(0xFFF5DFB8))
+            color = MoneyTheme.colors.warningContainer,
+            border = BorderStroke(1.dp, if (isDark) Color(0xFF5C431C) else Color(0xFFF5DFB8))
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -614,13 +654,13 @@ private fun WeeklyDigestSheetBody(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFD97706).copy(alpha = 0.14f)),
+                        .background(MoneyTheme.colors.warningColor.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lightbulb,
                         contentDescription = null,
-                        tint = Color(0xFFD97706),
+                        tint = MoneyTheme.colors.warningColor,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -629,13 +669,13 @@ private fun WeeklyDigestSheetBody(
                     Text(
                         text = stringResource(R.string.weekly_digest_tip_title),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF92400E)
+                        color = MoneyTheme.colors.warningColor
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = digest.actionableTip,
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
-                        color = Color(0xFF4A2E07)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

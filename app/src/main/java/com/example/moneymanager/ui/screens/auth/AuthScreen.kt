@@ -94,25 +94,32 @@ fun AuthScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray, // From your Color.kt
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. Emerald Header Section
+            // 1. Emerald Header Section (edge-to-edge behind status bar)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(240.dp)
+                    .defaultMinSize(minHeight = 230.dp)
                     .clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
-                    .background(MediumGreen) // Emerald Theme
+                    .background(MoneyTheme.colors.headerBackground)
+                    .statusBarsPadding()
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -179,8 +186,7 @@ fun AuthScreen(
 
                     DropdownMenu(
                         expanded = languageMenuExpanded,
-                        onDismissRequest = { languageMenuExpanded = false },
-                        modifier = Modifier.background(Color.White)
+                        onDismissRequest = { languageMenuExpanded = false }
                     ) {
                         DropdownMenuItem(
                             text = {
@@ -192,7 +198,7 @@ fun AuthScreen(
                                     Text(
                                         "Tiếng Việt",
                                         fontWeight = if (currentLanguage == "vi") FontWeight.Bold else FontWeight.Normal,
-                                        color = if (currentLanguage == "vi") MediumGreen else Color.Black
+                                        color = if (currentLanguage == "vi") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             },
@@ -211,7 +217,7 @@ fun AuthScreen(
                                     Text(
                                         "English",
                                         fontWeight = if (currentLanguage == "en") FontWeight.Bold else FontWeight.Normal,
-                                        color = if (currentLanguage == "en") MediumGreen else Color.Black
+                                        color = if (currentLanguage == "en") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             },
@@ -226,73 +232,80 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // 2. Custom Toggle Tabs
-            AuthTabSelector(
-                selectedTab = currentTab,
-                onTabSelected = { currentTab = it }
-            )
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // 2. Custom Toggle Tabs
+                AuthTabSelector(
+                    selectedTab = currentTab,
+                    onTabSelected = { currentTab = it }
+                )
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-            // 3. Form Content with Animation
-            AnimatedContent(
-                targetState = currentTab,
-                transitionSpec = {
-                    if (targetState == AuthTab.REGISTER) {
-                        // Slide Left (Login -> Register)
-                        (slideInHorizontally(animationSpec = tween(300)) { width -> width } +
-                                fadeIn(animationSpec = tween(300))) with
-                                (slideOutHorizontally(animationSpec = tween(300)) { width -> -width } +
-                                        fadeOut(animationSpec = tween(300)))
-                    } else {
-                        // Slide Right (Register -> Login)
-                        (slideInHorizontally(animationSpec = tween(300)) { width -> -width } +
-                                fadeIn(animationSpec = tween(300))) with
-                                (slideOutHorizontally(animationSpec = tween(300)) { width -> width } +
-                                        fadeOut(animationSpec = tween(300)))
-                    }
-                },
-                label = "AuthTransition"
-            ) { tab ->
-                when (tab) {
-                    AuthTab.LOGIN -> LoginContent(
-                        authViewModel = authViewModel,
-                        isLoading = authState is AuthViewModel.AuthState.Loading,
-                        onGoogleClick = {
-                            val signInIntent = authViewModel.getGoogleSignInClient().signInIntent
-                            googleSignInLauncher.launch(signInIntent)
-                        },
-                        onForgotPassword = { email ->
-                            resetEmail = email
-                            resetEmailError = null
-                            showResetDialog = true
+                // 3. Form Content with Animation
+                AnimatedContent(
+                    targetState = currentTab,
+                    transitionSpec = {
+                        if (targetState == AuthTab.REGISTER) {
+                            // Slide Left (Login -> Register)
+                            (slideInHorizontally(animationSpec = tween(300)) { width -> width } +
+                                    fadeIn(animationSpec = tween(300))) with
+                                    (slideOutHorizontally(animationSpec = tween(300)) { width -> -width } +
+                                            fadeOut(animationSpec = tween(300)))
+                        } else {
+                            // Slide Right (Register -> Login)
+                            (slideInHorizontally(animationSpec = tween(300)) { width -> -width } +
+                                    fadeIn(animationSpec = tween(300))) with
+                                    (slideOutHorizontally(animationSpec = tween(300)) { width -> width } +
+                                            fadeOut(animationSpec = tween(300)))
                         }
-                    )
-                    AuthTab.REGISTER -> RegisterContent(
-                        authViewModel = authViewModel,
-                        isLoading = authState is AuthViewModel.AuthState.Loading
-                    )
+                    },
+                    label = "AuthTransition"
+                ) { tab ->
+                    when (tab) {
+                        AuthTab.LOGIN -> LoginContent(
+                            authViewModel = authViewModel,
+                            isLoading = authState is AuthViewModel.AuthState.Loading,
+                            onGoogleClick = {
+                                val signInIntent = authViewModel.getGoogleSignInClient().signInIntent
+                                googleSignInLauncher.launch(signInIntent)
+                            },
+                            onForgotPassword = { email ->
+                                resetEmail = email
+                                resetEmailError = null
+                                showResetDialog = true
+                            }
+                        )
+                        AuthTab.REGISTER -> RegisterContent(
+                            authViewModel = authViewModel,
+                            isLoading = authState is AuthViewModel.AuthState.Loading
+                        )
+                    }
                 }
-            }
 
-            // Error Message Display
-            if (authState is AuthViewModel.AuthState.Error) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))
-                ) {
-                    Text(
-                        text = (authState as AuthViewModel.AuthState.Error).message,
-                        color = Color(0xFFD32F2F),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
+                // Error Message Display
+                if (authState is AuthViewModel.AuthState.Error) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Card(
                         modifier = Modifier
-                            .padding(16.dp)
-                            .fillMaxWidth()
-                    )
+                            .padding(horizontal = 24.dp)
+                            .fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Text(
+                            text = (authState as AuthViewModel.AuthState.Error).message,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxWidth()
+                        )
+                    }
                 }
             }
 
@@ -332,7 +345,7 @@ fun AuthTabSelector(
             .fillMaxWidth()
             .height(56.dp),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Row(
@@ -368,13 +381,13 @@ fun TabButton(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(24.dp))
-            .background(if (isSelected) MediumGreen else Color.Transparent)
+            .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = if (isSelected) Color.White else TextGray,
+            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp
         )
@@ -418,7 +431,7 @@ fun LoginContent(
 
         Text(
             text = stringResource(R.string.forgot_password),
-            color = MediumGreen,
+            color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -520,7 +533,7 @@ fun RegisterContent(
 
         Text(
             text = stringResource(R.string.terms_and_policy),
-            color = TextGray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
@@ -546,14 +559,14 @@ fun EmeraldTextField(
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(label) },
-        leadingIcon = { Icon(icon, contentDescription = null, tint = MediumGreen) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         trailingIcon = if (isPassword && onPasswordToggle != null) {
             {
                 IconButton(onClick = onPasswordToggle) {
                     Icon(
                         if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                         contentDescription = null,
-                        tint = TextGray
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -562,12 +575,12 @@ fun EmeraldTextField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MediumGreen,
-            unfocusedBorderColor = Color.LightGray,
-            focusedLabelColor = MediumGreen,
-            cursorColor = MediumGreen,
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            cursorColor = MaterialTheme.colorScheme.primary,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface
         ),
         singleLine = true
     )
@@ -586,14 +599,14 @@ fun EmeraldButton(
             .height(56.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MediumGreen,
-            contentColor = Color.White
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
         enabled = !isLoading
     ) {
         if (isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
         } else {
             Text(text = text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
@@ -608,10 +621,15 @@ fun GoogleButton(onClick: () -> Unit) {
             .fillMaxWidth()
             .height(56.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.LightGray)
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Text(" " + stringResource(R.string.sign_in_google), color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = " " + stringResource(R.string.sign_in_google),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -621,14 +639,14 @@ fun DividerWithText() {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             text = stringResource(R.string.or),
-            color = TextGray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

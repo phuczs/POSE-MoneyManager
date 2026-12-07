@@ -34,8 +34,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
@@ -99,6 +101,11 @@ fun BudgetHealthScoreCard(
     val maxDaysRemaining = budgets.maxOfOrNull { it.daysRemaining }?.coerceAtLeast(1) ?: 1
     val totalDailyAllowance = if (maxDaysRemaining > 0) remaining / maxDaysRemaining else 0.0
 
+    val heroPrimary = MaterialTheme.colorScheme.primary
+    val gradientStart = lerp(heroPrimary, Color.Black, 0.35f)
+    val gradientMid = heroPrimary
+    val gradientEnd = lerp(heroPrimary, Color.Black, 0.2f)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -111,11 +118,7 @@ fun BudgetHealthScoreCard(
             modifier = Modifier
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            DarkGreen,
-                            MediumGreen,
-                            Color(0xFF1B5E20)
-                        )
+                        colors = listOf(gradientStart, gradientMid, gradientEnd)
                     )
                 )
                 .padding(20.dp)
@@ -283,7 +286,9 @@ private fun MetricPill(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = Color.White.copy(alpha = 0.75f)
+                color = Color.White.copy(alpha = 0.75f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -292,7 +297,9 @@ private fun MetricPill(
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 ),
-                color = if (isNegative) Color(0xFFFF8A80) else Color.White
+                color = if (isNegative) Color(0xFFFF8A80) else Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

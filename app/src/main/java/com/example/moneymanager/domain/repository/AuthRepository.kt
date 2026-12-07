@@ -25,6 +25,9 @@ interface AuthRepository {
     /** Convenience stream derived from [currentUser]. */
     val isUserAuthenticated: Flow<Boolean>
 
+    /** Synchronous snapshot of the cached user before reactive flows start collecting. */
+    fun getCurrentUserSnapshot(): User? = null
+
     suspend fun signIn(email: String, password: String): Result<User>
     suspend fun signUp(email: String, password: String): Result<User>
 

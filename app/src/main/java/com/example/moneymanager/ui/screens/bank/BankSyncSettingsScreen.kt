@@ -2,6 +2,7 @@ package com.example.moneymanager.ui.screens.bank
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,8 +47,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -56,12 +59,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.BankAppRegistry
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.theme.Success
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
 import com.example.moneymanager.util.NotificationListenerPermissionHelper
 import java.text.SimpleDateFormat
@@ -99,8 +100,9 @@ fun BankSyncSettingsScreen(
     val recentLogs by viewModel.recentCapturedNotifications.collectAsStateWithLifecycle()
     val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
+    val isDark = MoneyTheme.colors.isDark
     Scaffold(
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -114,7 +116,7 @@ fun BankSyncSettingsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     ) { paddingValues ->
@@ -129,10 +131,11 @@ fun BankSyncSettingsScreen(
             // 1. OS Permission Card
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
                     1.dp,
-                    if (isListenerGranted) Success.copy(alpha = 0.4f) else Color(0xFFFFD54F)
+                    if (isListenerGranted) MoneyTheme.colors.incomeColor.copy(alpha = 0.4f)
+                    else if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)
                 )
             ) {
                 Column(
@@ -145,7 +148,7 @@ fun BankSyncSettingsScreen(
                         Icon(
                             imageVector = if (isListenerGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
                             contentDescription = null,
-                            tint = if (isListenerGranted) Success else Color(0xFFB26A00),
+                            tint = if (isListenerGranted) MoneyTheme.colors.incomeColor else MoneyTheme.colors.warningColor,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -156,7 +159,7 @@ fun BankSyncSettingsScreen(
                             ),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }
@@ -168,18 +171,18 @@ fun BankSyncSettingsScreen(
                             stringResource(R.string.bank_listener_permission_desc)
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     if (!isListenerGranted) {
                         Text(
                             text = stringResource(R.string.bank_listener_restricted_hint),
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF795548)
+                            color = MoneyTheme.colors.warningColor
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val enableButton: @Composable (Modifier) -> Unit = { btnModifier ->
                         Button(
                             onClick = {
                                 context.startActivity(
@@ -188,23 +191,56 @@ fun BankSyncSettingsScreen(
                             },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MediumGreen),
-                            modifier = Modifier.weight(1f)
+                            modifier = btnModifier
                         ) {
                             Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.bank_listener_enable_btn))
+                            Text(
+                                text = stringResource(R.string.bank_listener_enable_btn),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                    }
 
-                        if (!isListenerGranted) {
-                            OutlinedButton(
-                                onClick = {
-                                    context.startActivity(
-                                        NotificationListenerPermissionHelper.buildAppInfoSettingsIntent(context)
-                                    )
-                                },
-                                shape = RoundedCornerShape(12.dp)
+                    val appInfoButton: @Composable (Modifier) -> Unit = { btnModifier ->
+                        OutlinedButton(
+                            onClick = {
+                                context.startActivity(
+                                    NotificationListenerPermissionHelper.buildAppInfoSettingsIntent(context)
+                                )
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = btnModifier
+                        ) {
+                            Text(
+                                text = stringResource(R.string.bank_listener_app_info_btn),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    val fontScale = LocalDensity.current.fontScale
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val stackButtons = !isListenerGranted && (maxWidth < 340.dp || fontScale > 1.2f)
+                        if (stackButtons) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(stringResource(R.string.bank_listener_app_info_btn))
+                                enableButton(Modifier.fillMaxWidth())
+                                appInfoButton(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                enableButton(Modifier.weight(1f))
+                                if (!isListenerGranted) {
+                                    appInfoButton(Modifier.weight(0.85f))
+                                }
                             }
                         }
                     }
@@ -214,7 +250,7 @@ fun BankSyncSettingsScreen(
             // 2. Master Toggle
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color.White
+                color = MaterialTheme.colorScheme.surface
             ) {
                 Row(
                     modifier = Modifier
@@ -238,13 +274,13 @@ fun BankSyncSettingsScreen(
                                 text = stringResource(R.string.bank_sync_master_toggle),
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                             Text(
                                 text = stringResource(R.string.bank_sync_master_desc),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -261,12 +297,12 @@ fun BankSyncSettingsScreen(
                 text = stringResource(R.string.bank_sync_apps_section),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             )
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color.White
+                color = MaterialTheme.colorScheme.surface
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     BankAppRegistry.supportedApps.forEachIndexed { index, app ->
@@ -283,13 +319,13 @@ fun BankSyncSettingsScreen(
                                     text = app.displayName,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
-                                        color = TextPrimary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                                 Text(
                                     text = app.packageName,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
@@ -301,7 +337,7 @@ fun BankSyncSettingsScreen(
                             )
                         }
                         if (index < BankAppRegistry.supportedApps.lastIndex) {
-                            HorizontalDivider(color = Color(0xFFF1F3F5))
+                            HorizontalDivider(color = MoneyTheme.colors.divider)
                         }
                     }
                 }
@@ -318,7 +354,7 @@ fun BankSyncSettingsScreen(
                 )
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MediumGreen.copy(alpha = 0.25f))
                 ) {
                     Column(
@@ -337,13 +373,13 @@ fun BankSyncSettingsScreen(
                                     text = stringResource(R.string.bank_sync_shell_toggle),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
-                                        color = TextPrimary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                                 Text(
                                     text = stringResource(R.string.bank_sync_shell_desc),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
@@ -371,18 +407,18 @@ fun BankSyncSettingsScreen(
                 text = stringResource(R.string.bank_sync_recent_logs),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             )
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color.White
+                color = MaterialTheme.colorScheme.surface
             ) {
                 if (recentLogs.isEmpty()) {
                     Text(
                         text = stringResource(R.string.bank_sync_no_logs),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp)
@@ -404,7 +440,7 @@ fun BankSyncSettingsScreen(
                                         text = "${log.appLabel} • ${timeFmt.format(Date(log.timestamp))}",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            color = TextPrimary
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     )
                                     Text(
@@ -418,10 +454,10 @@ fun BankSyncSettingsScreen(
                                 Text(
                                     text = log.summary,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextGray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            HorizontalDivider(color = Color(0xFFF3F4F6))
+                            HorizontalDivider(color = MoneyTheme.colors.divider)
                         }
                     }
                 }

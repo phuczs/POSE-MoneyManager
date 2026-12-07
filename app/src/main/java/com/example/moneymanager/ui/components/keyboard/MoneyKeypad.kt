@@ -23,8 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray
-import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.MoneyTheme
 
 @Composable
 fun MoneyKeypad(
@@ -53,11 +52,12 @@ fun MoneyKeypad(
             .fillMaxWidth()
             .shadow(16.dp, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = Color(0xFFF8F9FA)
+        color = MoneyTheme.colors.subtleSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -67,7 +67,7 @@ fun MoneyKeypad(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color.LightGray)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
                     .align(Alignment.CenterHorizontally)
             )
 
@@ -95,8 +95,8 @@ fun MoneyKeypad(
                     KeypadButton(
                         text = "C",
                         modifier = Modifier.weight(1f),
-                        containerColor = Color(0xFFFFEBEE),
-                        contentColor = Color(0xFFD32F2F)
+                        containerColor = MoneyTheme.colors.expenseContainer,
+                        contentColor = MoneyTheme.colors.expenseColor
                     ) { onAction(KeypadAction.Clear) }
                 }
 
@@ -111,8 +111,8 @@ fun MoneyKeypad(
                     KeypadButton(
                         text = "-",
                         modifier = Modifier.weight(1f),
-                        containerColor = Color(0xFFECEFF1),
-                        contentColor = TextPrimary
+                        containerColor = MoneyTheme.colors.neutralChipBg,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ) { onAction(KeypadAction.Operator('-')) }
                 }
 
@@ -127,8 +127,8 @@ fun MoneyKeypad(
                     KeypadButton(
                         text = "+",
                         modifier = Modifier.weight(1f),
-                        containerColor = Color(0xFFECEFF1),
-                        contentColor = TextPrimary
+                        containerColor = MoneyTheme.colors.neutralChipBg,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ) { onAction(KeypadAction.Operator('+')) }
                 }
 
@@ -141,8 +141,8 @@ fun MoneyKeypad(
                     KeypadButton(
                         text = specialKeyText,
                         modifier = Modifier.weight(1f),
-                        containerColor = Color.White,
-                        contentColor = TextPrimary
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ) {
                         if (isVnd) onAction(KeypadAction.TripleZero) else onAction(KeypadAction.Dot)
                     }
@@ -153,8 +153,8 @@ fun MoneyKeypad(
                     KeypadIconButton(
                         icon = Icons.AutoMirrored.Filled.Backspace,
                         modifier = Modifier.weight(1f),
-                        containerColor = Color.White,
-                        contentColor = TextGray
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ) { onAction(KeypadAction.Backspace) }
 
                     // Check / Done Button (Colored with primary theme)
@@ -234,8 +234,8 @@ private fun KeypadButton(
     text: String,
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    containerColor: Color = Color.White,
-    contentColor: Color = TextPrimary,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     Surface(
@@ -276,8 +276,8 @@ private fun KeypadButton(
 private fun KeypadIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
-    containerColor: Color = Color.White,
-    contentColor: Color = TextPrimary,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     Surface(

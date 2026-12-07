@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import com.example.moneymanager.R
 import androidx.compose.ui.unit.dp
@@ -41,9 +42,8 @@ import com.example.moneymanager.data.model.Transaction
 import com.example.moneymanager.domain.model.RecurringFrequency
 import com.example.moneymanager.domain.usecase.recurring.calculateNextDate
 import com.example.moneymanager.ui.screens.category.CategorySelector
-import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.TextGray // Explicit import
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.viewmodel.CategoryViewModel
 import com.example.moneymanager.ui.viewmodel.RecurringViewModel
 import com.example.moneymanager.ui.viewmodel.TransactionViewModel
@@ -127,7 +127,7 @@ fun AddEditTransactionScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(stringResource(R.string.cancel), color = TextGray)
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         ) {
@@ -222,7 +222,7 @@ fun AddEditTransactionScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundGray,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -253,48 +253,62 @@ fun AddEditTransactionScreen(
                                 text = stringResource(R.string.save),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = if (canSave) primaryColor else TextGray
+                                color = if (canSave) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = BackgroundGray
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
         bottomBar = {
             if (isKeypadVisible) {
-                MoneyKeypad(
-                    currentAmount = amount,
-                    onAmountChanged = { newAmount ->
-                        amount = newAmount
-                        if (description.isNotBlank()) {
-                            val amountVal = MoneyKeypadHelper.evaluateExpression(newAmount)
-                            transactionViewModel.predictCategory(description, amountVal)
-                        }
-                    },
-                    onDonePressed = {
-                        val eval = MoneyKeypadHelper.evaluateExpression(amount)
-                        if (eval > 0) {
-                            saveCurrentTransaction()
-                        } else {
-                            isKeypadVisible = false
-                        }
-                    },
-                    primaryColor = primaryColor,
-                    currencyCode = currencyCode
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    MoneyKeypad(
+                        currentAmount = amount,
+                        onAmountChanged = { newAmount ->
+                            amount = newAmount
+                            if (description.isNotBlank()) {
+                                val amountVal = MoneyKeypadHelper.evaluateExpression(newAmount)
+                                transactionViewModel.predictCategory(description, amountVal)
+                            }
+                        },
+                        onDonePressed = {
+                            val eval = MoneyKeypadHelper.evaluateExpression(amount)
+                            if (eval > 0) {
+                                saveCurrentTransaction()
+                            } else {
+                                isKeypadVisible = false
+                            }
+                        },
+                        primaryColor = primaryColor,
+                        currencyCode = currencyCode,
+                        modifier = Modifier.widthIn(max = 560.dp)
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
             Spacer(modifier = Modifier.height(16.dp))
 
             // 1. Type Switcher (Emerald vs Ruby)
@@ -320,7 +334,7 @@ fun AddEditTransactionScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(
-                            if (isKeypadVisible) primaryColor.copy(alpha = 0.08f) else Color.White
+                            if (isKeypadVisible) primaryColor.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface
                         )
                         .clickable {
                             isKeypadVisible = true
@@ -331,7 +345,7 @@ fun AddEditTransactionScreen(
                     Text(
                         text = stringResource(R.string.enter_amount),
                         style = MaterialTheme.typography.labelMedium,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
 
@@ -345,12 +359,13 @@ fun AddEditTransactionScreen(
 
                     Text(
                         text = displayValue,
-                        style = MaterialTheme.typography.displaySmall,
+                        style = if (displayValue.length > 13) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     if (amount.contains('+') || amount.contains('-')) {
@@ -379,6 +394,7 @@ fun AddEditTransactionScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
@@ -398,23 +414,21 @@ fun AddEditTransactionScreen(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.ai_suggests),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextGray
-                            )
-                            Text(
-                                text = aiCategoryPrediction ?: "",
+                                text = "${stringResource(R.string.ai_suggests)} ${aiCategoryPrediction ?: ""}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = primaryColor,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.weight(1f))
                             Text(
                                 text = stringResource(R.string.tap_to_apply),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -452,9 +466,9 @@ fun AddEditTransactionScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = primaryColor,
-                        unfocusedBorderColor = Color.LightGray,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedLabelColor = primaryColor,
                         cursorColor = primaryColor
                     ),
@@ -472,8 +486,8 @@ fun AddEditTransactionScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, if (isRecurring) primaryColor.copy(alpha = 0.5f) else Color(0xFFEEEEEE))
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, if (isRecurring) primaryColor.copy(alpha = 0.5f) else MoneyTheme.colors.subtleBorder)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp)
@@ -491,13 +505,13 @@ fun AddEditTransactionScreen(
                                         modifier = Modifier
                                             .size(40.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (isRecurring) primaryColor.copy(alpha = 0.12f) else Color(0xFFF5F5F5)),
+                                            .background(if (isRecurring) primaryColor.copy(alpha = 0.12f) else MoneyTheme.colors.neutralChipBg),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Repeat,
                                             contentDescription = null,
-                                            tint = if (isRecurring) primaryColor else TextGray,
+                                            tint = if (isRecurring) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(22.dp)
                                         )
                                     }
@@ -512,7 +526,7 @@ fun AddEditTransactionScreen(
                                         Text(
                                             text = stringResource(R.string.repeat_transaction_desc),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = TextGray
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -536,50 +550,20 @@ fun AddEditTransactionScreen(
                                         .fillMaxWidth()
                                         .padding(top = 16.dp)
                                 ) {
-                                    HorizontalDivider(color = Color(0xFFF0F0F0), thickness = 1.dp)
+                                    HorizontalDivider(color = MoneyTheme.colors.divider, thickness = 1.dp)
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = stringResource(R.string.frequency),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextGray
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        RecurringFrequency.entries.forEach { freq ->
-                                            val isSelected = selectedFrequency == freq
-                                            val label = when (freq) {
-                                                RecurringFrequency.DAILY -> stringResource(R.string.frequency_daily)
-                                                RecurringFrequency.WEEKLY -> stringResource(R.string.frequency_weekly)
-                                                RecurringFrequency.MONTHLY -> stringResource(R.string.frequency_monthly)
-                                                RecurringFrequency.YEARLY -> stringResource(R.string.frequency_yearly)
-                                            }
-
-                                            Surface(
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = if (isSelected) primaryColor else Color(0xFFF5F7F8),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(10.dp))
-                                                    .clickable { selectedFrequency = freq }
-                                            ) {
-                                                Box(
-                                                    contentAlignment = Alignment.Center,
-                                                    modifier = Modifier.padding(vertical = 10.dp)
-                                                ) {
-                                                    Text(
-                                                        text = label,
-                                                        fontSize = 12.sp,
-                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    com.example.moneymanager.ui.components.RecurringFrequencySelector(
+                                        selectedFrequency = selectedFrequency,
+                                        onFrequencySelected = { selectedFrequency = it },
+                                        selectedColor = primaryColor
+                                    )
                                 }
                             }
                         }
@@ -611,6 +595,8 @@ fun AddEditTransactionScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(32.dp))
+        }
         }
     }
 }
@@ -626,7 +612,7 @@ fun TransactionTypeSwitcher(
             .padding(horizontal = 24.dp)
             .height(50.dp)
             .clip(RoundedCornerShape(25.dp))
-            .background(Color.White),
+            .background(MaterialTheme.colorScheme.surface),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Income Tab (Green)
@@ -662,7 +648,7 @@ fun TypeTab(
         animationSpec = tween(300), label = "bg"
     )
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else TextGray,
+        targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(300), label = "text"
     )
 
@@ -702,13 +688,13 @@ fun ClickableTextField(
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = primaryColor,
-            unfocusedBorderColor = Color.LightGray,
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
-            disabledContainerColor = Color.White,
-            disabledBorderColor = Color.LightGray,
-            disabledTextColor = Color.Black,
-            disabledLabelColor = Color.Gray,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface,
+            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            disabledTextColor = MaterialTheme.colorScheme.onSurface,
+            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             disabledLeadingIconColor = primaryColor
         ),
         leadingIcon = {

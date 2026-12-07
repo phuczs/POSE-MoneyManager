@@ -76,7 +76,7 @@ class AppLockManager @Inject constructor(
     }
 
     fun setLockEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_LOCK_ENABLED, enabled).apply()
+        prefs.edit().putBoolean(KEY_LOCK_ENABLED, enabled).commit()
         _isLockEnabled.value = enabled
         if (!enabled) {
             _isLocked.value = false
@@ -84,12 +84,12 @@ class AppLockManager @Inject constructor(
     }
 
     fun setLockTimeoutMinutes(minutes: Int) {
-        prefs.edit().putInt(KEY_LOCK_TIMEOUT, minutes).apply()
+        prefs.edit().putInt(KEY_LOCK_TIMEOUT, minutes).commit()
         _lockTimeoutMinutes.value = minutes
     }
 
     fun setFlagSecureEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_FLAG_SECURE, enabled).apply()
+        prefs.edit().putBoolean(KEY_FLAG_SECURE, enabled).commit()
         _isFlagSecureEnabled.value = enabled
     }
 }

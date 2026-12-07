@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
@@ -38,8 +40,8 @@ import com.example.moneymanager.domain.model.BalanceChangeType
 import com.example.moneymanager.domain.model.Category
 import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
+import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.theme.Success
-import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.util.toCurrencyString
 
 @Composable
@@ -76,7 +78,10 @@ fun ConfirmBankTransactionDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 val isCredit = change.changeType == BalanceChangeType.CREDIT
                 Text(
                     text = (if (isCredit) "+" else "-") + change.changeAmount.toCurrencyString(currencyCode),
@@ -90,7 +95,7 @@ fun ConfirmBankTransactionDialog(
                 Text(
                     text = stringResource(R.string.bank_tx_category),
                     style = MaterialTheme.typography.labelMedium,
-                    color = TextGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
@@ -136,16 +141,16 @@ fun ConfirmBankTransactionDialog(
                     Text(
                         text = stringResource(R.string.bank_raw_message_label),
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF6F8FA)
+                        color = MoneyTheme.colors.subtleSurface
                     ) {
                         Text(
                             text = change.rawMessage,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextGray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(10.dp)
                         )
                     }

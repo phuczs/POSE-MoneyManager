@@ -22,6 +22,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.MoneyManager">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -39,6 +40,16 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Lightweight translucent popup launched directly from Home Screen Widget -->
+        <activity
+            android:name=".widget.WidgetQuickAddActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MoneyManager.TranslucentOverlay"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Home Screen AppWidget Receiver -->
         <receiver
             android:name=".widget.MoneyManagerWidgetProvider"
@@ -46,6 +57,10 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.example.moneymanager.ACTION_REFRESH_WIDGET" />
+                <action android:name="com.example.moneymanager.ACTION_TOGGLE_PRIVACY" />
+                <action android:name="com.example.moneymanager.ACTION_TOGGLE_PERIOD" />
+                <action android:name="com.example.moneymanager.ACTION_QUICK_PRESET" />
+                <action android:name="com.example.moneymanager.ACTION_UNDO_LAST" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
