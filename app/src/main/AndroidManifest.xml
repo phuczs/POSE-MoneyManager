@@ -76,6 +76,15 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".service.BankNotificationActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.moneymanager.BANK_ACTION_QUICK_CONFIRM" />
+                <action android:name="com.example.moneymanager.BANK_ACTION_IGNORE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

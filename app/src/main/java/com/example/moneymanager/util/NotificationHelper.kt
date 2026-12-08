@@ -12,15 +12,30 @@ import com.example.moneymanager.MainActivity
 import com.example.moneymanager.domain.model.AppNotification
 import com.example.moneymanager.domain.model.AppNotificationType
 import com.example.moneymanager.domain.repository.NotificationRepository
+import com.example.moneymanager.service.BankNotificationActionReceiver
 import com.example.moneymanager.widget.MoneyManagerWidgetProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class BankBalanceAlertEvent(
+    val bankAccountId: String,
+    val changeId: String,
+    val transactionId: String?,
+    val title: String,
+    val message: String,
+    val navTarget: String,
+    val autoRecorded: Boolean,
+    val isCredit: Boolean
+)
 
 @Singleton
 class NotificationHelper @Inject constructor(
@@ -42,6 +57,24 @@ class NotificationHelper @Inject constructor(
         const val NAV_BUDGETS = "budgets"
         const val NAV_RECURRING = "recurring"
         const val NAV_BANK_DETAIL_PREFIX = "bank_detail:"
+        const val NAV_BANK_DETAIL_CONFIRM_PREFIX = "bank_confirm:"
+        const val NAV_EDIT_TRANSACTION_PREFIX = "edit_transaction:"
+
+        private val _liveBankAlertEvents = MutableSharedFlow<BankBalanceAlertEvent>(
+            extraBufferCapacity = 16
+        )
+        val liveBankAlertEvents: SharedFlow<BankBalanceAlertEvent> =
+            _liveBankAlertEvents.asSharedFlow()
+
+        fun buildBankNavTarget(
+            bankAccountId: String,
+            changeId: String,
+            transactionId: String?
+        ): String = when {
+            !transactionId.isNullOrBlank() -> "$NAV_EDIT_TRANSACTION_PREFIX$transactionId"
+            changeId.isNotBlank() -> "$NAV_BANK_DETAIL_CONFIRM_PREFIX$bankAccountId|$changeId"
+            else -> "$NAV_BANK_DETAIL_PREFIX$bankAccountId"
+        }
     }
 
     init {
@@ -244,7 +277,7 @@ class NotificationHelper @Inject constructor(
             with(NotificationManagerCompat.from(context)) {
                 notify(notificationId, builder.build())
             }
-        } catch (e: SecurityException) {
+        } catch (e: Exception) {
             e.printStackTrace()
         }
     }
@@ -258,46 +291,67 @@ class NotificationHelper @Inject constructor(
         autoRecorded: Boolean,
         categoryName: String,
         description: String,
-        languageCode: String
+        languageCode: String,
+        changeId: String = "",
+        transactionId: String? = null,
+        overrideNotificationId: Int? = null
     ) {
-        try {
-            val isVi = languageCode.equals("vi", ignoreCase = true)
-            val sign = if (isCredit) "+" else "-"
-            val title = if (isVi) {
-                "$bankLabel $accountMasked: $sign$amountFormatted"
+        val isVi = languageCode.equals("vi", ignoreCase = true)
+        val sign = if (isCredit) "+" else "-"
+        val title = "$bankLabel $accountMasked: $sign$amountFormatted"
+        val body = if (autoRecorded) {
+            if (isVi) {
+                "Đã ghi giao dịch '$categoryName' • $description. Nhấn để cập nhật chi tiết"
             } else {
-                "$bankLabel $accountMasked: $sign$amountFormatted"
+                "Recorded transaction '$categoryName' • $description. Tap to update"
             }
-            val body = if (autoRecorded) {
-                if (isVi) {
-                    "Đã tự động ghi vào '$categoryName' • $description"
-                } else {
-                    "Auto-recorded in '$categoryName' • $description"
-                }
+        } else {
+            if (isVi) {
+                "Biến động mới chưa cập nhật transaction • Gợi ý '$categoryName' • $description"
             } else {
-                if (isVi) {
-                    "Biến động mới đang chờ xác nhận • $description"
-                } else {
-                    "New balance change pending review • $description"
-                }
+                "Balance change needs transaction update • Suggested '$categoryName' • $description"
             }
-            val navTarget = "$NAV_BANK_DETAIL_PREFIX$bankAccountId"
+        }
+
+        val navTarget = buildBankNavTarget(bankAccountId, changeId, transactionId)
+
+        // Emit in-app live alert & update home screen widget regardless of OS notification permission
+        _liveBankAlertEvents.tryEmit(
+            BankBalanceAlertEvent(
+                bankAccountId = bankAccountId,
+                changeId = changeId,
+                transactionId = transactionId,
+                title = title,
+                message = body,
+                navTarget = navTarget,
+                autoRecorded = autoRecorded,
+                isCredit = isCredit
+            )
+        )
+        MoneyManagerWidgetProvider.updateAllWidgets(context)
+
+        // Avoid duplicating notification history entry when refreshing in-place after quick-confirm
+        if (overrideNotificationId == null) {
             persistNotification(
                 type = AppNotificationType.BANK_BALANCE,
                 title = title,
                 message = body,
                 navTarget = navTarget
             )
+        }
 
-            val notificationId = 6400 + (bankAccountId.hashCode() and 0xFF)
-            val intent = Intent(context, MainActivity::class.java).apply {
+        try {
+            val notifKey = changeId.ifBlank { "$bankAccountId:${System.currentTimeMillis()}" }
+            val notificationId = overrideNotificationId ?: (6400 + (notifKey.hashCode() and 0x0FFF))
+
+            val contentIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO, navTarget)
             }
-            val pendingIntent = PendingIntent.getActivity(
+            val contentPendingIntent = PendingIntent.getActivity(
                 context,
                 notificationId,
-                intent,
+                contentIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
@@ -306,14 +360,108 @@ class NotificationHelper @Inject constructor(
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setContentIntent(pendingIntent)
+                .setContentIntent(contentPendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
+
+            if (autoRecorded && !transactionId.isNullOrBlank()) {
+                val editIntent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra(
+                        MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO,
+                        "$NAV_EDIT_TRANSACTION_PREFIX$transactionId"
+                    )
+                }
+                val editPendingIntent = PendingIntent.getActivity(
+                    context,
+                    notificationId + 10_001,
+                    editIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                builder.addAction(
+                    android.R.drawable.ic_menu_edit,
+                    if (isVi) "Cập nhật GD" else "Update Tx",
+                    editPendingIntent
+                )
+
+                val accountIntent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra(
+                        MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO,
+                        "$NAV_BANK_DETAIL_PREFIX$bankAccountId"
+                    )
+                }
+                val accountPendingIntent = PendingIntent.getActivity(
+                    context,
+                    notificationId + 10_002,
+                    accountIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                builder.addAction(
+                    android.R.drawable.ic_menu_view,
+                    if (isVi) "Xem tài khoản" else "Account",
+                    accountPendingIntent
+                )
+            } else if (!autoRecorded && changeId.isNotBlank()) {
+                val quickConfirmIntent = Intent(context, BankNotificationActionReceiver::class.java).apply {
+                    action = BankNotificationActionReceiver.ACTION_QUICK_CONFIRM
+                    putExtra(BankNotificationActionReceiver.EXTRA_CHANGE_ID, changeId)
+                    putExtra(BankNotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                    putExtra(BankNotificationActionReceiver.EXTRA_BANK_ACCOUNT_ID, bankAccountId)
+                    putExtra(BankNotificationActionReceiver.EXTRA_BANK_LABEL, bankLabel)
+                    putExtra(BankNotificationActionReceiver.EXTRA_ACCOUNT_MASKED, accountMasked)
+                    putExtra(BankNotificationActionReceiver.EXTRA_AMOUNT_FORMATTED, amountFormatted)
+                    putExtra(BankNotificationActionReceiver.EXTRA_IS_CREDIT, isCredit)
+                    putExtra(BankNotificationActionReceiver.EXTRA_CATEGORY_NAME, categoryName)
+                    putExtra(BankNotificationActionReceiver.EXTRA_DESCRIPTION, description)
+                }
+                val quickConfirmPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    notificationId + 10_001,
+                    quickConfirmIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                builder.addAction(
+                    android.R.drawable.ic_input_add,
+                    if (isVi) "Ghi ngay" else "Save Tx",
+                    quickConfirmPendingIntent
+                )
+
+                val reviewPendingIntent = PendingIntent.getActivity(
+                    context,
+                    notificationId + 10_002,
+                    contentIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                builder.addAction(
+                    android.R.drawable.ic_menu_edit,
+                    if (isVi) "Cập nhật" else "Update",
+                    reviewPendingIntent
+                )
+
+                val ignoreIntent = Intent(context, BankNotificationActionReceiver::class.java).apply {
+                    action = BankNotificationActionReceiver.ACTION_IGNORE
+                    putExtra(BankNotificationActionReceiver.EXTRA_CHANGE_ID, changeId)
+                    putExtra(BankNotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                }
+                val ignorePendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    notificationId + 10_003,
+                    ignoreIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                builder.addAction(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    if (isVi) "Bỏ qua" else "Ignore",
+                    ignorePendingIntent
+                )
+            }
 
             with(NotificationManagerCompat.from(context)) {
                 notify(notificationId, builder.build())
             }
-        } catch (e: SecurityException) {
+        } catch (e: Exception) {
             e.printStackTrace()
         }
     }

@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,6 +70,25 @@ fun MainContainer(
     var quickAddText by remember { mutableStateOf("") }
     var quickAddError by remember { mutableStateOf<String?>(null) }
     val mainSnackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(isAuthenticated, currentLanguage) {
+        if (!isAuthenticated) return@LaunchedEffect
+        NotificationHelper.liveBankAlertEvents.collect { alert ->
+            val actionLabel = if (currentLanguage.equals("vi", ignoreCase = true)) {
+                "Cập nhật GD"
+            } else {
+                "Update Tx"
+            }
+            val snackbarResult = mainSnackbarHostState.showSnackbar(
+                message = "${alert.title} — ${alert.message}",
+                actionLabel = actionLabel,
+                duration = SnackbarDuration.Long
+            )
+            if (snackbarResult == SnackbarResult.ActionPerformed) {
+                navigateForAppNotificationTarget(navController, alert.navTarget)
+            }
+        }
+    }
 
     LaunchedEffect(quickAddState) {
         when (val state = quickAddState) {
@@ -374,16 +395,22 @@ fun NavGraph(
         }
 
         composable(
-            route = Screen.BankDetail.route,
+            route = Screen.BankDetail.routeWithArgs,
             arguments = listOf(
                 androidx.navigation.navArgument("bankAccountId") {
+                    type = androidx.navigation.NavType.StringType
+                },
+                androidx.navigation.navArgument("confirmChangeId") {
+                    defaultValue = ""
                     type = androidx.navigation.NavType.StringType
                 }
             )
         ) { backStackEntry ->
             val bankAccountId = backStackEntry.arguments?.getString("bankAccountId") ?: ""
+            val confirmChangeId = backStackEntry.arguments?.getString("confirmChangeId") ?: ""
             BankDetailScreen(
                 bankAccountId = bankAccountId,
+                initialConfirmChangeId = confirmChangeId,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToSandbox = { id ->
                     navController.navigate(Screen.BankSandbox.createRoute(id))
@@ -421,23 +448,12 @@ fun NavGraph(
             NotificationsScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onNotificationTargetClick = { target ->
-                    when {
-                        target == NotificationHelper.NAV_BUDGETS || target == NudgeActionTarget.OPEN_BUDGETS.name ->
-                            navController.navigate(Screen.Budgets.route)
-                        target == NotificationHelper.NAV_RECURRING ->
-                            navController.navigate(Screen.Transactions.createRoute("recurring"))
-                        target == NudgeActionTarget.OPEN_CHAT.name ->
-                            navController.navigate(Screen.Chat.route)
-                        target == NudgeActionTarget.ADD_TRANSACTION.name ->
-                            navController.navigate(Screen.AddTransaction.route)
-                        target == NotificationHelper.NAV_WEEKLY_DIGEST || target == NudgeActionTarget.OPEN_WEEKLY_DIGEST.name ->
-                            navController.popBackStack()
-                        target.startsWith(NotificationHelper.NAV_BANK_DETAIL_PREFIX) -> {
-                            val bankId = target.removePrefix(NotificationHelper.NAV_BANK_DETAIL_PREFIX)
-                            if (bankId.isNotBlank()) {
-                                navController.navigate(Screen.BankDetail.createRoute(bankId))
-                            }
-                        }
+                    if (target == NotificationHelper.NAV_WEEKLY_DIGEST ||
+                        target == NudgeActionTarget.OPEN_WEEKLY_DIGEST.name
+                    ) {
+                        navController.popBackStack()
+                    } else {
+                        navigateForAppNotificationTarget(navController, target)
                     }
                 }
             )
@@ -470,6 +486,51 @@ fun NavGraph(
                 // 3. Đổi tên tham số 'onNavigateBack' thành 'onClose' để khớp với định nghĩa của ChatScreen
                 onClose = { navController.popBackStack() }
             )
+        }
+    }
+}
+
+fun navigateForAppNotificationTarget(
+    navController: NavHostController,
+    target: String
+) {
+    when {
+        target == NotificationHelper.NAV_BUDGETS || target == NudgeActionTarget.OPEN_BUDGETS.name ->
+            navController.navigate(Screen.Budgets.route)
+
+        target == NotificationHelper.NAV_RECURRING ->
+            navController.navigate(Screen.Transactions.createRoute("recurring"))
+
+        target == NudgeActionTarget.OPEN_CHAT.name ||
+            target == com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_CHAT ->
+            navController.navigate(Screen.Chat.route)
+
+        target == NudgeActionTarget.ADD_TRANSACTION.name ||
+            target == com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_ADD_TRANSACTION ->
+            navController.navigate(Screen.AddTransaction.route)
+
+        target.startsWith(NotificationHelper.NAV_EDIT_TRANSACTION_PREFIX) -> {
+            val txId = target.removePrefix(NotificationHelper.NAV_EDIT_TRANSACTION_PREFIX)
+            if (txId.isNotBlank()) {
+                navController.navigate(Screen.EditTransaction.createRoute(txId))
+            }
+        }
+
+        target.startsWith(NotificationHelper.NAV_BANK_DETAIL_CONFIRM_PREFIX) -> {
+            val payload = target.removePrefix(NotificationHelper.NAV_BANK_DETAIL_CONFIRM_PREFIX)
+            val parts = payload.split("|", limit = 2)
+            val bankId = parts.getOrNull(0).orEmpty()
+            val changeId = parts.getOrNull(1).orEmpty()
+            if (bankId.isNotBlank()) {
+                navController.navigate(Screen.BankDetail.createRoute(bankId, changeId))
+            }
+        }
+
+        target.startsWith(NotificationHelper.NAV_BANK_DETAIL_PREFIX) -> {
+            val bankId = target.removePrefix(NotificationHelper.NAV_BANK_DETAIL_PREFIX)
+            if (bankId.isNotBlank()) {
+                navController.navigate(Screen.BankDetail.createRoute(bankId))
+            }
         }
     }
 }

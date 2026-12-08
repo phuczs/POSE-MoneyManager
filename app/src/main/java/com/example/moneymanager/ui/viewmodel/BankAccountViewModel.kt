@@ -337,12 +337,29 @@ class BankAccountViewModel @Inject constructor(
                         val timeline = sandboxBankSimulator.generateHistoricalTimeline(saved)
                         balanceChangeRepository.recordHistoricalChangesWithoutChangingBalance(timeline)
                     } else if (isEditing && form.recordBalanceDiffAsChange && parsedBalance != null) {
-                        recordBalanceChangeUseCase.recordFromNewBalance(
+                        val diffResult = recordBalanceChangeUseCase.recordFromNewBalance(
                             bankAccountId = saved.id,
                             newBalance = parsedBalance,
                             source = BalanceChangeSource.MANUAL_BALANCE,
                             useAiPrediction = false
                         )
+                        val recorded = diffResult.getOrNull() as? RecordBalanceResult.Recorded
+                        if (recorded != null && settingsRepository.isNotificationsEnabled.value) {
+                            notificationHelper.showBankBalanceAlert(
+                                bankAccountId = saved.id,
+                                bankLabel = saved.bankCode,
+                                accountMasked = saved.accountNumberMasked,
+                                amountFormatted = recorded.change.changeAmount.toCurrencyString(saved.currency),
+                                isCredit = recorded.change.changeType == BalanceChangeType.CREDIT,
+                                autoRecorded = recorded.autoCreatedTransaction != null,
+                                categoryName = recorded.autoCreatedTransaction?.category
+                                    ?: recorded.change.suggestedCategory,
+                                description = recorded.change.parsedDescription,
+                                languageCode = settingsRepository.currentLanguage.value,
+                                changeId = recorded.change.id,
+                                transactionId = recorded.autoCreatedTransaction?.id
+                            )
+                        }
                     }
                     _events.send(BankOneShotEvent.AccountSaved)
                 },
@@ -519,7 +536,9 @@ class BankAccountViewModel @Inject constructor(
                                 autoRecorded = outcome.autoCreatedTransaction != null,
                                 categoryName = outcome.autoCreatedTransaction?.category ?: outcome.change.suggestedCategory,
                                 description = outcome.change.parsedDescription,
-                                languageCode = settingsRepository.currentLanguage.value
+                                languageCode = settingsRepository.currentLanguage.value,
+                                changeId = outcome.change.id,
+                                transactionId = outcome.autoCreatedTransaction?.id
                             )
                         }
                         if (outcome.autoCreatedTransaction != null) {

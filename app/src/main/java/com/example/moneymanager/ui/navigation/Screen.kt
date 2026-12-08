@@ -29,7 +29,13 @@ sealed class Screen(val route: String) {
     object Notifications : Screen("notifications_screen")
     object BankAccounts : Screen("bank_accounts_screen")
     object BankDetail : Screen("bank_detail_screen/{bankAccountId}") {
-        fun createRoute(bankAccountId: String): String = "bank_detail_screen/$bankAccountId"
+        const val routeWithArgs = "bank_detail_screen/{bankAccountId}?confirmChangeId={confirmChangeId}"
+        fun createRoute(bankAccountId: String, confirmChangeId: String = ""): String =
+            if (confirmChangeId.isBlank()) {
+                "bank_detail_screen/$bankAccountId"
+            } else {
+                "bank_detail_screen/$bankAccountId?confirmChangeId=$confirmChangeId"
+            }
     }
     object BankSandbox : Screen("bank_sandbox_screen") {
         const val routeWithArgs = "bank_sandbox_screen?bankAccountId={bankAccountId}"

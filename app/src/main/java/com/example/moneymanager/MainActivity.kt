@@ -41,6 +41,8 @@ import com.example.moneymanager.ui.screens.auth.AppLockScreen
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    private val pendingNavTargetState = mutableStateOf<String?>(null)
+
     override fun attachBaseContext(newBase: Context) {
         val sharedPrefs = newBase.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         val languageCode = sharedPrefs.getString("app_language", "vi") ?: "vi"
@@ -48,6 +50,7 @@ class MainActivity : FragmentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        consumeNavigationExtra(intent)
         enableEdgeToEdge()
         setContent {
             val authViewModel: AuthViewModel = hiltViewModel()
@@ -145,31 +148,18 @@ class MainActivity : FragmentActivity() {
                             val navController = rememberNavController()
                             var openWeeklyDigest by remember { mutableStateOf(false) }
 
-                            LaunchedEffect(intent) {
-                                val target = intent.getStringExtra(com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO)
+                            val pendingNavTarget by pendingNavTargetState
+                            LaunchedEffect(pendingNavTarget) {
+                                val target = pendingNavTarget
                                 if (target != null) {
-                                    intent.removeExtra(com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO)
-                                    when (target) {
-                                        com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_ADD_TRANSACTION -> {
-                                            navController.navigate(com.example.moneymanager.ui.navigation.Screen.AddTransaction.route)
-                                        }
-                                        com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_CHAT -> {
-                                            navController.navigate(com.example.moneymanager.ui.navigation.Screen.Chat.route)
-                                        }
-                                        com.example.moneymanager.util.NotificationHelper.NAV_BUDGETS -> {
-                                            navController.navigate(com.example.moneymanager.ui.navigation.Screen.Budgets.route)
-                                        }
-                                        com.example.moneymanager.util.NotificationHelper.NAV_WEEKLY_DIGEST -> {
-                                            openWeeklyDigest = true
-                                        }
-                                        else -> {
-                                            if (target.startsWith(com.example.moneymanager.util.NotificationHelper.NAV_BANK_DETAIL_PREFIX)) {
-                                                val bankId = target.removePrefix(com.example.moneymanager.util.NotificationHelper.NAV_BANK_DETAIL_PREFIX)
-                                                if (bankId.isNotBlank()) {
-                                                    navController.navigate(com.example.moneymanager.ui.navigation.Screen.BankDetail.createRoute(bankId))
-                                                }
-                                            }
-                                        }
+                                    pendingNavTargetState.value = null
+                                    if (target == com.example.moneymanager.util.NotificationHelper.NAV_WEEKLY_DIGEST) {
+                                        openWeeklyDigest = true
+                                    } else {
+                                        com.example.moneymanager.ui.navigation.navigateForAppNotificationTarget(
+                                            navController = navController,
+                                            target = target
+                                        )
                                     }
                                 }
                             }
@@ -189,6 +179,19 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        consumeNavigationExtra(intent)
+    }
+
+    private fun consumeNavigationExtra(intent: android.content.Intent?) {
+        val target = intent?.getStringExtra(
+            com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO
+        )
+        if (!target.isNullOrBlank()) {
+            intent.removeExtra(
+                com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO
+            )
+            pendingNavTargetState.value = target
+        }
     }
 
     override fun onStop() {

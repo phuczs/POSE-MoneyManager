@@ -116,7 +116,9 @@ class BankNotificationListenerService : NotificationListenerService() {
                         categoryName = recorded.autoCreatedTransaction?.category
                             ?: recorded.change.suggestedCategory,
                         description = recorded.change.parsedDescription,
-                        languageCode = settings.currentLanguage.value
+                        languageCode = settings.currentLanguage.value,
+                        changeId = recorded.change.id,
+                        transactionId = recorded.autoCreatedTransaction?.id
                     )
                 }
             } catch (e: Exception) {

@@ -68,6 +68,7 @@ private enum class ChangeFilter { ALL, AUTO, PENDING, IGNORED }
 @Composable
 fun BankDetailScreen(
     bankAccountId: String,
+    initialConfirmChangeId: String = "",
     onNavigateBack: () -> Unit,
     onNavigateToSandbox: (String) -> Unit,
     onNavigateToEditTransaction: (String) -> Unit,
@@ -86,8 +87,23 @@ fun BankDetailScreen(
 
     var filter by remember { mutableStateOf(ChangeFilter.ALL) }
     var changeToConfirm by remember { mutableStateOf<BalanceChange?>(null) }
+    var handledInitialConfirm by remember(initialConfirmChangeId) { mutableStateOf(false) }
     var showEditSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(changes, initialConfirmChangeId) {
+        if (!handledInitialConfirm && initialConfirmChangeId.isNotBlank()) {
+            val match = changes.firstOrNull { it.id == initialConfirmChangeId }
+            if (match != null) {
+                handledInitialConfirm = true
+                if (match.linkedTransactionId.isNullOrBlank()) {
+                    changeToConfirm = match
+                } else {
+                    onNavigateToEditTransaction(match.linkedTransactionId)
+                }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
