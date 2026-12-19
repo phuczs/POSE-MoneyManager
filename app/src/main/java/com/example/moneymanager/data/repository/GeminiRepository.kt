@@ -1,5 +1,6 @@
 package com.example.moneymanager.data.repository
 
+import android.graphics.Bitmap
 import android.util.Log
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.BlockThreshold
@@ -90,6 +91,54 @@ class GeminiRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Log.w(TAG, "Gemini generate failed: ${e.javaClass.simpleName} — ${e.message}")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Phân tích ảnh hóa đơn kết hợp prompt (dùng cho MLKitReceiptScannerImpl)
+     */
+    suspend fun generateFromImage(
+        bitmap: Bitmap,
+        prompt: String,
+        isJsonMode: Boolean = false
+    ): Result<String> {
+        val activeModel = if (isJsonMode) jsonModel else textModel
+
+        if (activeModel == null) {
+            return Result.failure(IllegalStateException("Gemini API key not configured."))
+        }
+
+        val boundedPrompt = if (prompt.length > MAX_INPUT_CHARS) {
+            Log.w(TAG, "Prompt truncated from ${prompt.length} to $MAX_INPUT_CHARS chars")
+            prompt.take(MAX_INPUT_CHARS)
+        } else {
+            prompt
+        }
+
+        return try {
+            val startMs = System.currentTimeMillis()
+
+            val response = withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
+                activeModel.generateContent(
+                    content {
+                        image(bitmap)
+                        text(boundedPrompt)
+                    }
+                )
+            } ?: return Result.failure(Exception("Gemini vision request timed out after ${REQUEST_TIMEOUT_MS}ms"))
+
+            val elapsed = System.currentTimeMillis() - startMs
+            Log.d(TAG, "Gemini vision response received in ${elapsed}ms")
+
+            val text = response.text?.trim()
+            if (text.isNullOrBlank()) {
+                Result.failure(Exception("Gemini returned empty response"))
+            } else {
+                Result.success(text)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Gemini generateFromImage failed: ${e.javaClass.simpleName} — ${e.message}")
             Result.failure(e)
         }
     }

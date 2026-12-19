@@ -3,10 +3,8 @@ package com.example.moneymanager.ui.screens.onboarding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
@@ -29,30 +27,18 @@ import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
 import com.example.moneymanager.ui.theme.LightGreen
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
-
-@Composable
-private fun ScrollableOnboardingColumn(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = maxHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            content = content
-        )
-    }
-}
+import com.example.moneymanager.ui.theme.TextGray
+import com.example.moneymanager.ui.theme.TextPrimary
 
 @Composable
 fun OnboardingWelcomePage(modifier: Modifier = Modifier) {
-    ScrollableOnboardingColumn(modifier = modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         // Glowing Hero Icon
         Box(
             modifier = Modifier
@@ -81,7 +67,7 @@ fun OnboardingWelcomePage(modifier: Modifier = Modifier) {
             text = stringResource(R.string.onboarding_welcome_title),
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = TextPrimary
             ),
             textAlign = TextAlign.Center
         )
@@ -92,7 +78,7 @@ fun OnboardingWelcomePage(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.onboarding_welcome_desc),
             style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TextGray,
                 lineHeight = 22.sp
             ),
             textAlign = TextAlign.Center
@@ -104,7 +90,7 @@ fun OnboardingWelcomePage(modifier: Modifier = Modifier) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
@@ -116,13 +102,13 @@ fun OnboardingWelcomePage(modifier: Modifier = Modifier) {
                     title = stringResource(R.string.onboarding_welcome_point1_title),
                     subtitle = stringResource(R.string.onboarding_welcome_point1_desc)
                 )
-                HorizontalDivider(color = MoneyTheme.colors.divider)
+                HorizontalDivider(color = Color(0xFFF0F0F0))
                 FeatureBulletItem(
                     emoji = "📊",
                     title = stringResource(R.string.onboarding_welcome_point2_title),
                     subtitle = stringResource(R.string.onboarding_welcome_point2_desc)
                 )
-                HorizontalDivider(color = MoneyTheme.colors.divider)
+                HorizontalDivider(color = Color(0xFFF0F0F0))
                 FeatureBulletItem(
                     emoji = "🧠",
                     title = stringResource(R.string.onboarding_welcome_point3_title),
@@ -135,7 +121,13 @@ fun OnboardingWelcomePage(modifier: Modifier = Modifier) {
 
 @Composable
 fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
-    ScrollableOnboardingColumn(modifier = modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         // Hero Icon
         Box(
             modifier = Modifier
@@ -159,7 +151,7 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
             text = stringResource(R.string.onboarding_smart_title),
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = TextPrimary
             ),
             textAlign = TextAlign.Center
         )
@@ -169,7 +161,7 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.onboarding_smart_desc),
             style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TextGray,
                 lineHeight = 22.sp
             ),
             textAlign = TextAlign.Center
@@ -181,7 +173,7 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
             Column(
@@ -191,7 +183,7 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
                 Text(
                     text = stringResource(R.string.onboarding_quick_add_demo_label),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MediumGreen,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -201,15 +193,15 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MoneyTheme.colors.subtleSurface)
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF5F5F5))
+                        .border(1.dp, MediumGreen.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_quick_add_demo_text),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = TextPrimary
                         )
                     )
                 }
@@ -219,7 +211,7 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MoneyTheme.colors.incomeContainer)
+                        .background(Color(0xFFE8F5E9))
                         .padding(14.dp)
                 ) {
                     Row(
@@ -237,12 +229,12 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
                                     text = stringResource(R.string.onboarding_demo_cat_food),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = MoneyTheme.colors.incomeColor
+                                    color = Color(0xFF2E7D32)
                                 )
                                 Text(
                                     text = stringResource(R.string.onboarding_demo_time_today),
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextGray
                                 )
                             }
                         }
@@ -250,7 +242,7 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
                             text = "-45,000 ₫",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = MoneyTheme.colors.expenseColor
+                            color = Color(0xFFD32F2F)
                         )
                     }
                 }
@@ -261,7 +253,13 @@ fun OnboardingSmartFeaturesPage(modifier: Modifier = Modifier) {
 
 @Composable
 fun OnboardingAiPowerPage(modifier: Modifier = Modifier) {
-    ScrollableOnboardingColumn(modifier = modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         // Hero Icon
         Box(
             modifier = Modifier
@@ -289,7 +287,7 @@ fun OnboardingAiPowerPage(modifier: Modifier = Modifier) {
             text = stringResource(R.string.onboarding_ai_title),
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = TextPrimary
             ),
             textAlign = TextAlign.Center
         )
@@ -299,7 +297,7 @@ fun OnboardingAiPowerPage(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.onboarding_ai_desc),
             style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TextGray,
                 lineHeight = 22.sp
             ),
             textAlign = TextAlign.Center
@@ -353,13 +351,13 @@ private fun FeatureBulletItem(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = TextPrimary
                 )
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextGray
                 )
             )
         }
@@ -375,7 +373,7 @@ private fun AiFeaturePill(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
@@ -391,13 +389,13 @@ private fun AiFeaturePill(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary
                     )
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TextGray,
                         fontSize = 11.sp
                     )
                 )

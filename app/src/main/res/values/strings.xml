@@ -30,10 +30,10 @@
     <string name="language">Language</string>
     <string name="sign_out">Sign Out</string>
     <string name="delete_account">Delete Account</string>
-    <string name="select_language">Select Language / Chá»n ngÃ´n ngá»¯</string>
+    <string name="select_language">Select Language / Chọn ngôn ngữ</string>
     <string name="cancel">Cancel</string>
     <string name="quick_add_placeholder">Quick add (e.g., Breakfast $5)</string>
-    <string name="select_language_title">Select Language / Chá»n ngÃ´n ngá»¯</string>
+    <string name="select_language_title">Select Language / Chọn ngôn ngữ</string>
     <string name="statistics">Statistics</string>
     <string name="no_data_trends">No data for trends</string>
     <string name="no_data_period">No data for this period</string>
@@ -95,7 +95,7 @@
     <string name="delete_account_desc">Permanently delete your account and data</string>
     <string name="no_expense_data">No expense data available</string>
     <string name="ai_financial_advisor">AI Financial Advisor</string>
-    <string name="ask_financial">Há»i tÃ´i vá» tÃ i chÃ­nh cá»§a báº¡n...</string>
+    <string name="ask_financial">Hỏi tôi về tài chính của bạn...</string>
     <string name="categories">Categories</string>
     <string name="incomes">Incomes</string>
     <string name="create_default_categories">Create default categories</string>
@@ -119,11 +119,11 @@
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
     <string name="manage_your_budgets">Manage your budgets</string>
-    <string name="language_options">English / Ti?ng Vi?t</string>
+    <string name="language_options">English / Tiếng Việt</string>
     <string name="image_url_note">Note: For real implementation, integrate with system image picker.</string>
     <string name="select_widgets_to_show">Select which widgets to show on your dashboard.</string>
     <string name="ai_monthly_insight">AI Monthly Insight</string>
-    <string name="ai_tip_for_you">?? Tip for you:</string>
+    <string name="ai_tip_for_you">💡 Tip for you:</string>
     <string name="quick_add_format">Quick Add: %1 (%2)</string>
     <string name="no_transactions_yet">No transactions yet</string>
     <string name="subcategories_count">%d subcategories</string>
@@ -567,6 +567,8 @@
     <string name="add_method_quick_desc">Type naturally like \'Lunch 45k\' or \'Salary 15M\'</string>
     <string name="add_method_manual_title">Full Manual Form</string>
     <string name="add_method_manual_desc">Pick amount, category, date, and detailed notes</string>
+    <string name="add_method_receipt_title">Scan Receipt / Bill (AI OCR)</string>
+    <string name="add_method_receipt_desc">Snap or pick a bill photo to auto-extract amount &amp; items</string>
 
     <!-- Ollama AI Endpoint (Developer Options) -->
     <string name="ollama_endpoint_title">Ollama AI Server URL</string>
@@ -613,4 +615,63 @@
     <string name="widget_overlay_smart_hint">e.g. Lunch 45k, Coffee $5, Salary 15M…</string>
     <string name="widget_overlay_save">Save Now</string>
     <string name="widget_overlay_open_full">Full Form</string>
+
+    <!-- AI Receipt / Bill Scanner -->
+    <string name="receipt_scan_bill_tooltip">Scan receipt</string>
+    <string name="receipt_saved_success">Receipt transaction saved!</string>
+    <string name="receipt_scanner_title">Scan Receipt / Bill</string>
+    <string name="receipt_scanner_subtitle">Take a photo or choose an image to extract details automatically</string>
+    <string name="receipt_take_photo">Take Photo</string>
+    <string name="receipt_choose_gallery">Choose from Gallery</string>
+    <string name="receipt_scanning">Scanning receipt with AI…</string>
+    <string name="receipt_scan_again">Scan Again</string>
+    <string name="receipt_merchant">Merchant / Store</string>
+    <string name="receipt_total_amount">Total Amount</string>
+    <string name="receipt_items_detected">Detected Items (%1$d)</string>
+    <string name="receipt_confidence">Confidence: %1$d%%</string>
+    <string name="receipt_fill_form">Fill into Form</string>
+    <string name="receipt_save_now">Save Immediately</string>
+    <string name="receipt_error_invalid_image">Could not read selected image</string>
+    <string name="receipt_error_no_data">Could not detect receipt details. Try a clearer photo.</string>
+    <string name="receipt_camera_permission_denied">Camera permission is required to take a photo</string>
+
+    <!-- Quick Action Radial Menu -->
+    <string name="quick_action_manual">Manual</string>
+    <string name="quick_action_scan">Scan Bill</string>
+    <string name="quick_action_image">From Image</string>
+    <string name="quick_action_voice">Voice</string>
+    <string name="quick_action_drag_hint">Drag to an option and release</string>
+
+    <!-- AI Receipt Scanner (BottomSheet) -->
+    <string name="receipt_scan_title">Scan Receipt / Bill</string>
+    <string name="receipt_scan_subtitle">Take a photo or pick a receipt image to extract details automatically</string>
+    <string name="receipt_pick_gallery">Choose from Gallery</string>
+    <string name="receipt_scanning_status">Scanning receipt with AI…</string>
+    <string name="receipt_error_no_text">No readable text found on this image. Please try a clearer photo.</string>
+    <string name="receipt_error_generic">Failed to scan receipt. Please try again.</string>
+    <string name="receipt_retry_camera">Retake Photo</string>
+    <string name="receipt_pick_another">Pick Another</string>
+    <string name="receipt_confidence_format">AI Confidence: %1$d%%</string>
+    <string name="receipt_suggested_category_format">Category: %1$s</string>
+    <string name="receipt_field_merchant">Merchant / Description</string>
+    <string name="receipt_field_amount_format">Total Amount (%1$s)</string>
+    <string name="receipt_field_amount_hint">Enter total amount</string>
+    <string name="receipt_field_date">Date (YYYY-MM-DD)</string>
+    <string name="receipt_field_category">Category</string>
+    <string name="receipt_items_header_format">Detected Items (%1$d)</string>
+    <string name="receipt_hide_json">Hide Raw JSON</string>
+    <string name="receipt_view_json">View Raw JSON</string>
+    <string name="receipt_rescan">Scan Again</string>
+    <string name="receipt_error_invalid_amount">Please enter a valid amount greater than 0</string>
+    <string name="receipt_apply">Fill into Form</string>
+
+    <!-- Voice Transaction Input -->
+    <string name="voice_saved_success">Voice transaction saved!</string>
+    <string name="voice_prompt_hint">Speak your transaction (e.g., Lunch 45k)</string>
+    <string name="voice_service_unavailable">Speech recognition is not available on this device</string>
+    <string name="voice_input_title">Voice Transaction</string>
+    <string name="voice_transcript_label">Spoken or typed transaction</string>
+    <string name="voice_transcript_example">e.g., Coffee 35k or Salary 15M</string>
+    <string name="voice_speak_button">Speak</string>
+    <string name="voice_analyze_button">Analyze</string>
 </resources>

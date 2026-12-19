@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -51,12 +50,10 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -75,8 +72,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -112,12 +107,14 @@ import com.example.moneymanager.domain.model.Budget
 import com.example.moneymanager.domain.model.BudgetPeriod
 import com.example.moneymanager.ui.components.keyboard.MoneyKeypad
 import com.example.moneymanager.ui.components.keyboard.MoneyKeypadHelper
+import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.LightGreen
 import com.example.moneymanager.ui.theme.LightRed
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
+import com.example.moneymanager.ui.theme.TextGray
+import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.ui.viewmodel.AuthViewModel
 import com.example.moneymanager.ui.viewmodel.CategoryViewModel
 import com.example.moneymanager.util.toCurrencyString
@@ -126,7 +123,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,13 +131,12 @@ fun AddEditBudgetDialog(
     onDismiss: () -> Unit,
     onConfirm: (Budget) -> Unit,
     onDelete: () -> Unit,
-    existingBudgets: List<Budget> = emptyList(),
     categoryViewModel: CategoryViewModel = hiltViewModel(),
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val categoriesState by categoryViewModel.categoriesState.collectAsState()
     val currentLanguage by authViewModel.currentLanguage.collectAsState()
-    val currencyCode by authViewModel.selectedCurrency.collectAsState()
+    val currencyCode = if (currentLanguage == "vi") "VND" else "USD"
     val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) {
@@ -156,8 +151,6 @@ fun AddEditBudgetDialog(
     var selectedPeriod by remember { mutableStateOf(budget?.period ?: BudgetPeriod.MONTHLY) }
     var isRecurring by remember { mutableStateOf(budget?.isRecurring ?: false) }
     var rolloverEnabled by remember { mutableStateOf(budget?.rolloverEnabled ?: false) }
-    var warningThreshold by remember { mutableStateOf(budget?.alertThresholdWarning ?: 0.5f) }
-    var criticalThreshold by remember { mutableStateOf(budget?.alertThresholdCritical ?: 0.9f) }
     var notes by remember { mutableStateOf(budget?.notes ?: "") }
     var customStartDate by remember { mutableStateOf(budget?.startDate ?: System.currentTimeMillis()) }
     var customEndDate by remember { mutableStateOf(budget?.endDate ?: System.currentTimeMillis()) }
@@ -203,7 +196,6 @@ fun AddEditBudgetDialog(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth(0.92f)
-                    .widthIn(max = 520.dp)
                     .padding(vertical = 16.dp)
                     .clip(RoundedCornerShape(28.dp)),
                 color = MaterialTheme.colorScheme.surface,
@@ -319,7 +311,7 @@ fun AddEditBudgetDialog(
                                 Text(
                                     text = stringResource(R.string.category),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = TextPrimary
                                 )
                             }
 
@@ -336,8 +328,8 @@ fun AddEditBudgetDialog(
                                             Surface(
                                                 onClick = { selectedCategory = category.name },
                                                 shape = RoundedCornerShape(14.dp),
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MoneyTheme.colors.subtleSurface,
-                                                border = if (isSelected) null else BorderStroke(1.dp, MoneyTheme.colors.subtleBorder),
+                                                color = if (isSelected) MediumGreen else BackgroundGray,
+                                                border = if (isSelected) null else BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f)),
                                                 shadowElevation = if (isSelected) 4.dp else 0.dp
                                             ) {
                                                 Row(
@@ -345,7 +337,7 @@ fun AddEditBudgetDialog(
                                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                                                 ) {
                                                     Text(
-                                                        text = category.iconName?.takeIf { it.isNotBlank() } ?: getCategoryEmoji(category.name),
+                                                        text = getCategoryEmoji(category.name),
                                                         fontSize = 16.sp
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
@@ -354,7 +346,7 @@ fun AddEditBudgetDialog(
                                                         style = MaterialTheme.typography.bodyMedium.copy(
                                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                                         ),
-                                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                                        color = if (isSelected) Color.White else TextPrimary
                                                     )
                                                     if (isSelected) {
                                                         Spacer(modifier = Modifier.width(4.dp))
@@ -402,7 +394,7 @@ fun AddEditBudgetDialog(
                                                 DropdownMenuItem(
                                                     text = {
                                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                                            Text(category.iconName?.takeIf { it.isNotBlank() } ?: getCategoryEmoji(category.name), fontSize = 16.sp)
+                                                            Text(getCategoryEmoji(category.name), fontSize = 16.sp)
                                                             Spacer(modifier = Modifier.width(8.dp))
                                                             Text(category.name)
                                                         }
@@ -420,8 +412,8 @@ fun AddEditBudgetDialog(
                                 // Locked Category display for Edit mode
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MoneyTheme.colors.subtleSurface,
-                                    border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder),
+                                    color = BackgroundGray,
+                                    border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -433,13 +425,13 @@ fun AddEditBudgetDialog(
                                         Text(
                                             text = selectedCategory,
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            color = TextPrimary,
                                             modifier = Modifier.weight(1f)
                                         )
                                         Icon(
                                             imageVector = Icons.Default.Lock,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = TextGray,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -467,7 +459,7 @@ fun AddEditBudgetDialog(
                                     Text(
                                         text = stringResource(R.string.allocated_amount),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = TextPrimary
                                     )
                                 }
 
@@ -480,8 +472,8 @@ fun AddEditBudgetDialog(
                                         }
                                     },
                                     shape = RoundedCornerShape(8.dp),
-                                    color = if (isKeypadVisible) MaterialTheme.colorScheme.primary else MoneyTheme.colors.subtleSurface,
-                                    border = BorderStroke(1.dp, if (isKeypadVisible) MaterialTheme.colorScheme.primary else MoneyTheme.colors.subtleBorder)
+                                    color = if (isKeypadVisible) MediumGreen else BackgroundGray,
+                                    border = BorderStroke(1.dp, if (isKeypadVisible) MediumGreen else Color.LightGray.copy(alpha = 0.5f))
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -490,14 +482,14 @@ fun AddEditBudgetDialog(
                                         Icon(
                                             imageVector = if (isKeypadVisible) Icons.Default.KeyboardArrowUp else Icons.Default.Keyboard,
                                             contentDescription = "Toggle Keypad",
-                                            tint = if (isKeypadVisible) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                            tint = if (isKeypadVisible) Color.White else MediumGreen,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = if (isKeypadVisible) "Bàn phím" else "Mở bàn phím",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                            color = if (isKeypadVisible) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                            color = if (isKeypadVisible) Color.White else TextPrimary
                                         )
                                     }
                                 }
@@ -553,9 +545,9 @@ fun AddEditBudgetDialog(
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                        disabledBorderColor = if (isKeypadVisible) MediumGreen else MaterialTheme.colorScheme.outlineVariant,
-                                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        disabledTextColor = TextPrimary,
+                                        disabledBorderColor = if (isKeypadVisible) MediumGreen else Color.LightGray.copy(alpha = 0.6f),
+                                        disabledPlaceholderColor = TextGray,
                                         disabledTrailingIconColor = MediumGreen,
                                         disabledContainerColor = if (isKeypadVisible) MediumGreen.copy(alpha = 0.06f) else Color.Transparent
                                     ),
@@ -731,7 +723,7 @@ fun AddEditBudgetDialog(
                                 Text(
                                     text = stringResource(R.string.budget_period),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = TextPrimary
                                 )
                             }
 
@@ -759,14 +751,14 @@ fun AddEditBudgetDialog(
                                             )
                                         },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                            selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                            containerColor = MoneyTheme.colors.subtleSurface,
-                                            labelColor = MaterialTheme.colorScheme.onSurface
+                                            selectedContainerColor = MediumGreen.copy(alpha = 0.15f),
+                                            selectedLabelColor = DarkGreen,
+                                            containerColor = BackgroundGray,
+                                            labelColor = TextPrimary
                                         ),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isSelected) MaterialTheme.colorScheme.primary else MoneyTheme.colors.subtleBorder
+                                            if (isSelected) MediumGreen else Color.LightGray.copy(alpha = 0.4f)
                                         ),
                                         shape = RoundedCornerShape(12.dp)
                                     )
@@ -784,8 +776,8 @@ fun AddEditBudgetDialog(
                                     showDatePicker = true
                                 },
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.subtleSurface),
-                                border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder),
+                                colors = CardDefaults.cardColors(containerColor = BackgroundGray),
+                                border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -800,7 +792,7 @@ fun AddEditBudgetDialog(
                                             text = formatPeriodDisplay(selectedPeriod, computedStartMs, computedEndMs),
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = TextPrimary
                                             )
                                         )
                                     }
@@ -820,8 +812,8 @@ fun AddEditBudgetDialog(
                         // 4. AUTO-RENEW & ROLLOVER SETTINGS
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = MoneyTheme.colors.subtleSurface,
-                            border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder),
+                            color = BackgroundGray.copy(alpha = 0.5f),
+                            border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -848,12 +840,12 @@ fun AddEditBudgetDialog(
                                         Text(
                                             text = stringResource(R.string.auto_recurring),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = TextPrimary
                                         )
                                         Text(
                                             text = stringResource(R.string.auto_recurring_desc),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = TextGray
                                         )
                                     }
                                     Switch(
@@ -870,7 +862,7 @@ fun AddEditBudgetDialog(
                                     Column {
                                         HorizontalDivider(
                                             modifier = Modifier.padding(vertical = 10.dp),
-                                            color = MoneyTheme.colors.divider
+                                            color = Color.LightGray.copy(alpha = 0.3f)
                                         )
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -880,13 +872,13 @@ fun AddEditBudgetDialog(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(CircleShape)
-                                                    .background(MoneyTheme.colors.incomeContainer),
+                                                    .background(Color(0xFFE8F5E9)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Savings,
                                                     contentDescription = null,
-                                                    tint = MoneyTheme.colors.incomeColor,
+                                                    tint = DarkGreen,
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                             }
@@ -895,12 +887,12 @@ fun AddEditBudgetDialog(
                                                 Text(
                                                     text = stringResource(R.string.rollover_surplus),
                                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    color = TextPrimary
                                                 )
                                                 Text(
                                                     text = stringResource(R.string.rollover_surplus_desc),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = TextGray
                                                 )
                                             }
                                             Switch(
@@ -914,98 +906,6 @@ fun AddEditBudgetDialog(
                                         }
                                     }
                                 }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // 4.5 CUSTOMIZABLE ALERT THRESHOLDS
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MoneyTheme.colors.subtleSurface,
-                            border = BorderStroke(1.dp, MoneyTheme.colors.subtleBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Notifications,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = if (currentLanguage == "vi") "Ngưỡng cảnh báo chi tiêu" else "Spending alert thresholds",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                val warnPct = (warningThreshold * 100f).roundToInt()
-                                val critPct = (criticalThreshold * 100f).roundToInt()
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = if (currentLanguage == "vi") "Cảnh báo sớm" else "Warning",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "$warnPct%",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MoneyTheme.colors.warningColor
-                                    )
-                                }
-                                Slider(
-                                    value = warningThreshold,
-                                    onValueChange = { raw ->
-                                        val snapped = ((raw * 20f).roundToInt() / 20f).coerceIn(0.30f, 0.85f)
-                                        warningThreshold = snapped
-                                        if (criticalThreshold < snapped + 0.05f) {
-                                            criticalThreshold = (snapped + 0.05f).coerceAtMost(1.0f)
-                                        }
-                                    },
-                                    valueRange = 0.30f..0.85f,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = MoneyTheme.colors.warningColor,
-                                        activeTrackColor = MoneyTheme.colors.warningColor
-                                    )
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = if (currentLanguage == "vi") "Ngưỡng nghiêm trọng" else "Critical",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "$critPct%",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MoneyTheme.colors.expenseColor
-                                    )
-                                }
-                                Slider(
-                                    value = criticalThreshold,
-                                    onValueChange = { raw ->
-                                        val minAllowed = (warningThreshold + 0.05f).coerceAtMost(1.0f)
-                                        val snapped = ((raw * 20f).roundToInt() / 20f).coerceIn(minAllowed, 1.0f)
-                                        criticalThreshold = snapped
-                                    },
-                                    valueRange = 0.50f..1.0f,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = MoneyTheme.colors.expenseColor,
-                                        activeTrackColor = MoneyTheme.colors.expenseColor
-                                    )
-                                )
                             }
                         }
 
@@ -1028,9 +928,9 @@ fun AddEditBudgetDialog(
                             shape = RoundedCornerShape(14.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = MediumGreen,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                unfocusedContainerColor = MoneyTheme.colors.subtleSurface
+                                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = BackgroundGray
                             ),
                             maxLines = 2,
                             modifier = Modifier.fillMaxWidth()
@@ -1039,42 +939,6 @@ fun AddEditBudgetDialog(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         // --- ACTION BUTTONS (CONFIRM / DELETE / CANCEL) ---
-                        val hasDuplicateOverlap = budget == null && selectedCategory.isNotBlank() && existingBudgets.any {
-                            it.category.equals(selectedCategory, ignoreCase = true) &&
-                                it.startDate <= computedEndMs &&
-                                it.endDate >= computedStartMs
-                        }
-                        if (hasDuplicateOverlap) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MoneyTheme.colors.warningContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Warning,
-                                        contentDescription = null,
-                                        tint = MoneyTheme.colors.warningColor,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = if (currentLanguage == "vi") {
-                                            "Đã có ngân sách cho \"$selectedCategory\" trong kỳ này — lưu sẽ cập nhật hạn mức mới."
-                                        } else {
-                                            "An active budget for \"$selectedCategory\" already exists — saving will update its limit."
-                                        },
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-
                         val evaluatedAmount = MoneyKeypadHelper.evaluateExpression(amount)
                         val isFormValid = selectedCategory.isNotBlank() && evaluatedAmount > 0
 
@@ -1089,8 +953,6 @@ fun AddEditBudgetDialog(
                                         period = selectedPeriod,
                                         isRecurring = isRecurring,
                                         rolloverEnabled = rolloverEnabled,
-                                        alertThresholdWarning = warningThreshold,
-                                        alertThresholdCritical = criticalThreshold,
                                         notes = notes.trim()
                                     ) ?: Budget(
                                         category = selectedCategory,
@@ -1100,8 +962,6 @@ fun AddEditBudgetDialog(
                                         period = selectedPeriod,
                                         isRecurring = isRecurring,
                                         rolloverEnabled = rolloverEnabled,
-                                        alertThresholdWarning = warningThreshold,
-                                        alertThresholdCritical = criticalThreshold,
                                         notes = notes.trim()
                                     )
                                     onConfirm(newBudget)

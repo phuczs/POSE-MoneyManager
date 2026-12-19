@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
@@ -47,16 +46,16 @@ fun CashflowSummaryCard(
     }
 
     val (ratingTextRes, ratingBgColor, ratingTextColor) = when (summary.healthRating) {
-        FinancialHealthRating.EXCELLENT -> Triple(R.string.savings_rating_excellent, MoneyTheme.colors.incomeContainer, MoneyTheme.colors.incomeColor)
-        FinancialHealthRating.GOOD -> Triple(R.string.savings_rating_good, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), MaterialTheme.colorScheme.primary)
-        FinancialHealthRating.WARNING -> Triple(R.string.savings_rating_warning, MoneyTheme.colors.warningContainer, MoneyTheme.colors.warningColor)
-        FinancialHealthRating.DEFICIT -> Triple(R.string.savings_rating_deficit, MoneyTheme.colors.expenseContainer, MoneyTheme.colors.expenseColor)
+        FinancialHealthRating.EXCELLENT -> Triple(R.string.savings_rating_excellent, Color(0xFFE8F5E9), Color(0xFF2E7D32))
+        FinancialHealthRating.GOOD -> Triple(R.string.savings_rating_good, Color(0xFFE0F2F1), Color(0xFF00796B))
+        FinancialHealthRating.WARNING -> Triple(R.string.savings_rating_warning, Color(0xFFFFF8E1), Color(0xFFF57F17))
+        FinancialHealthRating.DEFICIT -> Triple(R.string.savings_rating_deficit, Color(0xFFFFEBEE), Color(0xFFC62828))
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -67,13 +66,10 @@ fun CashflowSummaryCard(
             // Header: Icon + Title + Health Rating Chip
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -93,10 +89,8 @@ fun CashflowSummaryCard(
                         text = stringResource(R.string.savings_rate),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                            color = TextPrimary
+                        )
                     )
                 }
 
@@ -110,8 +104,6 @@ fun CashflowSummaryCard(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold
                         ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -123,46 +115,37 @@ fun CashflowSummaryCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column {
                     Text(
                         text = "${String.format("%.1f", summary.savingsRate)}%",
                         style = MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.ExtraBold,
                             color = ratingTextColor,
-                            fontSize = 32.sp
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                            fontSize = 36.sp
+                        )
                     )
                     Text(
                         text = stringResource(R.string.net_savings),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                            color = TextGray
+                        )
                     )
                 }
 
-                Column(
-                    modifier = Modifier.weight(1.2f),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    val netColor = if (summary.netSavings >= 0) MoneyTheme.colors.incomeColor else MoneyTheme.colors.expenseColor
+                Column(horizontalAlignment = Alignment.End) {
+                    val netColor = if (summary.netSavings >= 0) MediumGreen else Error
                     Text(
                         text = (if (summary.netSavings > 0) "+" else "") + summary.netSavings.toCurrencyString(currencyCode),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = netColor
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        )
                     )
                     Text(
                         text = if (summary.netSavings >= 0) "Thặng dư" else "Thâm hụt",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.labelSmall.copy(color = TextGray)
                     )
                 }
             }
@@ -176,7 +159,7 @@ fun CashflowSummaryCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(MoneyTheme.colors.divider)
+                    .background(Color(0xFFEEEEEE))
             ) {
                 Box(
                     modifier = Modifier
@@ -202,7 +185,7 @@ fun CashflowSummaryCard(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    color = MoneyTheme.colors.incomeContainer
+                    color = Color(0xFFF1F8E9)
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -212,32 +195,28 @@ fun CashflowSummaryCard(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(MoneyTheme.colors.incomeColor.copy(alpha = 0.2f)),
+                                .background(Success.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ArrowDownward,
                                 contentDescription = null,
-                                tint = MoneyTheme.colors.incomeColor,
+                                tint = Success,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column {
                             Text(
                                 text = stringResource(R.string.income),
-                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = MaterialTheme.typography.labelSmall.copy(color = TextGray)
                             )
                             Text(
                                 text = summary.currentIncome.toCurrencyString(currencyCode),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                    color = TextPrimary
+                                )
                             )
                         }
                     }
@@ -247,7 +226,7 @@ fun CashflowSummaryCard(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    color = MoneyTheme.colors.expenseContainer
+                    color = Color(0xFFFFEBEE)
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -257,32 +236,28 @@ fun CashflowSummaryCard(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(MoneyTheme.colors.expenseColor.copy(alpha = 0.2f)),
+                                .background(Error.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ArrowUpward,
                                 contentDescription = null,
-                                tint = MoneyTheme.colors.expenseColor,
+                                tint = Error,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column {
                             Text(
                                 text = stringResource(R.string.expense),
-                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = MaterialTheme.typography.labelSmall.copy(color = TextGray)
                             )
                             Text(
                                 text = summary.currentExpense.toCurrencyString(currencyCode),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                    color = TextPrimary
+                                )
                             )
                         }
                     }

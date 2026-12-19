@@ -54,7 +54,8 @@ import com.example.moneymanager.domain.model.RecordingMode
 import com.example.moneymanager.domain.parser.AccountNumberMasker
 import com.example.moneymanager.ui.screens.bank.components.parseBankAccentColor
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
+import com.example.moneymanager.ui.theme.TextGray
+import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.ui.viewmodel.BankAccountFormState
 import com.example.moneymanager.util.toCurrencyString
 
@@ -82,7 +83,7 @@ fun AddEditBankAccountSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -96,7 +97,7 @@ fun AddEditBankAccountSheet(
                 text = stringResource(if (isEditing) R.string.bank_edit_account else R.string.bank_add_account),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = TextPrimary
                 )
             )
 
@@ -336,7 +337,7 @@ fun AddEditBankAccountSheet(
                 if (parsedNew != null && kotlin.math.abs(parsedNew - formState.originalBalance) >= 0.01) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = MoneyTheme.colors.subtleSurface
+                        color = Color(0xFFF6F8FA)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
@@ -373,7 +374,7 @@ fun AddEditBankAccountSheet(
             // 7. Recording Mode
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = MoneyTheme.colors.subtleSurface
+                color = Color(0xFFF6F8FA)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
@@ -395,7 +396,7 @@ fun AddEditBankAccountSheet(
                             Text(
                                 text = stringResource(R.string.bank_auto_record_desc),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = TextGray
                             )
                         }
                     }
@@ -413,7 +414,7 @@ fun AddEditBankAccountSheet(
                             Text(
                                 text = stringResource(R.string.bank_review_mode_desc),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = TextGray
                             )
                         }
                     }

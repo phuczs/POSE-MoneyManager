@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
@@ -39,7 +38,7 @@ fun MonthEndProjectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -51,59 +50,50 @@ fun MonthEndProjectionCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(MoneyTheme.colors.infoContainer),
+                            .background(Color(0xFFE0F7FA)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Speed,
                             contentDescription = null,
-                            tint = MoneyTheme.colors.infoContent,
+                            tint = Color(0xFF00838F),
                             modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column {
                         Text(
                             text = stringResource(R.string.month_end_projection_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                                color = TextPrimary
+                            )
                         )
                         Text(
                             text = "Ngày ${projection.daysElapsed} / ${projection.totalDaysInMonth} (${(monthProgress * 100).toInt()}% chu kỳ)",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            style = MaterialTheme.typography.bodySmall.copy(color = TextGray)
                         )
                     }
                 }
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isDeficit) MoneyTheme.colors.expenseContainer else MoneyTheme.colors.incomeContainer
+                    color = if (isDeficit) Color(0xFFFFEBEE) else Color(0xFFE8F5E9)
                 ) {
                     Text(
                         text = if (isDeficit) "Cảnh báo bội chi" else "Kiểm soát tốt",
-                        color = if (isDeficit) MoneyTheme.colors.expenseColor else MoneyTheme.colors.incomeColor,
+                        color = if (isDeficit) Error else Success,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -117,7 +107,7 @@ fun MonthEndProjectionCard(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(MoneyTheme.colors.divider)
+                    .background(Color(0xFFEEEEEE))
             ) {
                 Box(
                     modifier = Modifier
@@ -143,13 +133,13 @@ fun MonthEndProjectionCard(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    color = MoneyTheme.colors.subtleSurface
+                    color = Color(0xFFF9FAFB)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = stringResource(R.string.average_daily_burn),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = TextGray,
                                 fontSize = 11.sp
                             )
                         )
@@ -158,7 +148,7 @@ fun MonthEndProjectionCard(
                             text = projection.averageDailyBurn.toCurrencyString(currencyCode),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = TextPrimary
                             )
                         )
                     }
@@ -168,13 +158,13 @@ fun MonthEndProjectionCard(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    color = MoneyTheme.colors.subtleSurface
+                    color = Color(0xFFF9FAFB)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = stringResource(R.string.projected_expense),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = TextGray,
                                 fontSize = 11.sp
                             )
                         )
@@ -183,7 +173,7 @@ fun MonthEndProjectionCard(
                             text = projection.projectedMonthEndExpense.toCurrencyString(currencyCode),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = TextPrimary
                             )
                         )
                     }
@@ -196,23 +186,20 @@ fun MonthEndProjectionCard(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = if (isDeficit) MoneyTheme.colors.warningContainer else MoneyTheme.colors.incomeContainer
+                color = if (isDeficit) Color(0xFFFFF3E0) else Color(0xFFF1F8E9)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.CrisisAlert,
                             contentDescription = null,
-                            tint = if (isDeficit) MoneyTheme.colors.warningColor else MediumGreen,
+                            tint = if (isDeficit) Color(0xFFE65100) else MediumGreen,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -220,10 +207,8 @@ fun MonthEndProjectionCard(
                             text = stringResource(R.string.projected_remaining),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                                color = TextPrimary
+                            )
                         )
                     }
 
@@ -231,10 +216,8 @@ fun MonthEndProjectionCard(
                         text = projection.projectedRemainingBalance.toCurrencyString(currencyCode),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = if (isDeficit) MoneyTheme.colors.expenseColor else MediumGreen
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                            color = if (isDeficit) Error else MediumGreen
+                        )
                     )
                 }
             }

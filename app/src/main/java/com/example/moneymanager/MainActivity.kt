@@ -1,16 +1,14 @@
 package com.example.moneymanager
 
 import android.os.Bundle
-import androidx.activity.SystemBarStyle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
-import com.example.moneymanager.domain.model.AppThemeMode
 import com.example.moneymanager.ui.navigation.MainContainer
 import com.example.moneymanager.ui.theme.MoneyManagerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -41,8 +39,6 @@ import com.example.moneymanager.ui.screens.auth.AppLockScreen
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
-    private val pendingNavTargetState = mutableStateOf<String?>(null)
-
     override fun attachBaseContext(newBase: Context) {
         val sharedPrefs = newBase.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         val languageCode = sharedPrefs.getString("app_language", "vi") ?: "vi"
@@ -50,37 +46,14 @@ class MainActivity : FragmentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        consumeNavigationExtra(intent)
         enableEdgeToEdge()
         setContent {
             val authViewModel: AuthViewModel = hiltViewModel()
             val securityViewModel: SecurityViewModel = hiltViewModel()
             val accentColorHex by authViewModel.accentColorHex.collectAsState()
-            val themeMode by authViewModel.themeMode.collectAsState()
             val currentLanguage by authViewModel.currentLanguage.collectAsState()
             val isLocked by securityViewModel.isLocked.collectAsState()
             val isFlagSecure by securityViewModel.isFlagSecureEnabled.collectAsState()
-
-            val isDarkTheme = when (themeMode) {
-                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
-                AppThemeMode.LIGHT -> false
-                AppThemeMode.DARK -> true
-            }
-
-            LaunchedEffect(isDarkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = if (isDarkTheme) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                    },
-                    navigationBarStyle = if (isDarkTheme) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                    }
-                )
-            }
 
             LaunchedEffect(isFlagSecure) {
                 if (isFlagSecure) {
@@ -134,10 +107,7 @@ class MainActivity : FragmentActivity() {
                 LocalContext provides updatedContext,
                 LocalConfiguration provides updatedConfiguration
             ) {
-                MoneyManagerTheme(
-                    darkTheme = isDarkTheme,
-                    customAccentColor = customAccentColor
-                ) {
+                MoneyManagerTheme(customAccentColor = customAccentColor) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
@@ -148,18 +118,31 @@ class MainActivity : FragmentActivity() {
                             val navController = rememberNavController()
                             var openWeeklyDigest by remember { mutableStateOf(false) }
 
-                            val pendingNavTarget by pendingNavTargetState
-                            LaunchedEffect(pendingNavTarget) {
-                                val target = pendingNavTarget
+                            LaunchedEffect(intent) {
+                                val target = intent.getStringExtra(com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO)
                                 if (target != null) {
-                                    pendingNavTargetState.value = null
-                                    if (target == com.example.moneymanager.util.NotificationHelper.NAV_WEEKLY_DIGEST) {
-                                        openWeeklyDigest = true
-                                    } else {
-                                        com.example.moneymanager.ui.navigation.navigateForAppNotificationTarget(
-                                            navController = navController,
-                                            target = target
-                                        )
+                                    intent.removeExtra(com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO)
+                                    when (target) {
+                                        com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_ADD_TRANSACTION -> {
+                                            navController.navigate(com.example.moneymanager.ui.navigation.Screen.AddTransaction.route)
+                                        }
+                                        com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_CHAT -> {
+                                            navController.navigate(com.example.moneymanager.ui.navigation.Screen.Chat.route)
+                                        }
+                                        com.example.moneymanager.util.NotificationHelper.NAV_BUDGETS -> {
+                                            navController.navigate(com.example.moneymanager.ui.navigation.Screen.Budgets.route)
+                                        }
+                                        com.example.moneymanager.util.NotificationHelper.NAV_WEEKLY_DIGEST -> {
+                                            openWeeklyDigest = true
+                                        }
+                                        else -> {
+                                            if (target.startsWith(com.example.moneymanager.util.NotificationHelper.NAV_BANK_DETAIL_PREFIX)) {
+                                                val bankId = target.removePrefix(com.example.moneymanager.util.NotificationHelper.NAV_BANK_DETAIL_PREFIX)
+                                                if (bankId.isNotBlank()) {
+                                                    navController.navigate(com.example.moneymanager.ui.navigation.Screen.BankDetail.createRoute(bankId))
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -179,23 +162,5 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        consumeNavigationExtra(intent)
-    }
-
-    private fun consumeNavigationExtra(intent: android.content.Intent?) {
-        val target = intent?.getStringExtra(
-            com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO
-        )
-        if (!target.isNullOrBlank()) {
-            intent.removeExtra(
-                com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO
-            )
-            pendingNavTargetState.value = target
-        }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        com.example.moneymanager.widget.MoneyManagerWidgetProvider.updateAllWidgets(this)
     }
 }

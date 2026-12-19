@@ -71,11 +71,13 @@ import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.BalanceChangeStatus
 import com.example.moneymanager.domain.model.BankAccount
 import com.example.moneymanager.ui.screens.bank.components.BankAccountCard
+import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.theme.Success
+import com.example.moneymanager.ui.theme.TextGray
+import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
 import com.example.moneymanager.ui.viewmodel.BankOneShotEvent
 import com.example.moneymanager.ui.viewmodel.BankUiState
@@ -130,7 +132,7 @@ fun BankAccountsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = BackgroundGray,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -150,7 +152,7 @@ fun BankAccountsScreen(
                         Icon(
                             imageVector = Icons.Default.NotificationsActive,
                             contentDescription = stringResource(R.string.bank_sync_settings_btn),
-                            tint = if (isListenerGranted && isSyncEnabled) MaterialTheme.colorScheme.primary else MoneyTheme.colors.warningColor
+                            tint = if (isListenerGranted && isSyncEnabled) MediumGreen else Color(0xFFB26A00)
                         )
                     }
                     if (isDeveloperMode) {
@@ -160,13 +162,13 @@ fun BankAccountsScreen(
                                 Icon(
                                     imageVector = Icons.Default.Science,
                                     contentDescription = stringResource(R.string.bank_open_sandbox),
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MediumGreen
                                 )
                             }
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
         },
         floatingActionButton = {
@@ -409,11 +411,10 @@ private fun ListenerStatusBanner(
         onClick = if (isListenerGranted) onSyncSettingsClick else onGrantClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = Color.White,
         border = BorderStroke(
             width = 1.dp,
-            color = if (isActive) MoneyTheme.colors.incomeColor.copy(alpha = 0.35f)
-            else if (MoneyTheme.colors.isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)
+            color = if (isActive) Success.copy(alpha = 0.35f) else Color(0xFFFFD54F)
         )
     ) {
         Row(
@@ -425,7 +426,7 @@ private fun ListenerStatusBanner(
             Icon(
                 imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.Warning,
                 contentDescription = null,
-                tint = if (isActive) MoneyTheme.colors.incomeColor else MoneyTheme.colors.warningColor,
+                tint = if (isActive) Success else Color(0xFFB26A00),
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -438,7 +439,7 @@ private fun ListenerStatusBanner(
                     },
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary
                     )
                 )
                 Text(
@@ -448,7 +449,7 @@ private fun ListenerStatusBanner(
                         else -> stringResource(R.string.bank_listener_paused_desc)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextGray
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -460,7 +461,7 @@ private fun ListenerStatusBanner(
                         if (isListenerGranted) R.string.bank_sync_settings_btn
                         else R.string.bank_listener_enable_btn
                     ),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MediumGreen,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -499,14 +500,14 @@ private fun EmptyBankAccountsState(
             text = stringResource(R.string.bank_empty_title),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = TextPrimary
             ),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.bank_empty_desc),
-            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            style = MaterialTheme.typography.bodyMedium.copy(color = TextGray),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(24.dp))

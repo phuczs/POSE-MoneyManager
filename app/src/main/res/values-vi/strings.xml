@@ -28,10 +28,10 @@
     <string name="language">Ngôn ngữ</string>
     <string name="sign_out">Sign Out</string>
     <string name="delete_account">Delete Account</string>
-    <string name="select_language">Select Language / Chá»n ngÃ´n ngá»¯</string>
+    <string name="select_language">Select Language / Chọn ngôn ngữ</string>
     <string name="cancel">Hủy</string>
     <string name="quick_add_placeholder">Quick add (e.g., Breakfast $5)</string>
-    <string name="select_language_title">Select Language / Chá»n ngÃ´n ngá»¯</string>
+    <string name="select_language_title">Select Language / Chọn ngôn ngữ</string>
     <string name="statistics">Thống kê</string>
     <string name="no_data_trends">No data for trends</string>
     <string name="no_data_period">No data for this period</string>
@@ -565,6 +565,8 @@
     <string name="add_method_quick_desc">Gõ tự nhiên như \'Ăn trưa 45k\' hoặc \'Lương 15tr\'</string>
     <string name="add_method_manual_title">Nhập chi tiết thủ công</string>
     <string name="add_method_manual_desc">Chọn số tiền, danh mục, ngày và ghi chú đầy đủ</string>
+    <string name="add_method_receipt_title">Quét hóa đơn / Biên lai (AI OCR)</string>
+    <string name="add_method_receipt_desc">Chụp hoặc chọn ảnh hóa đơn để tự động điền số tiền &amp; món</string>
 
     <!-- Ollama AI Endpoint (Developer Options) -->
     <string name="ollama_endpoint_title">Địa chỉ Ollama AI Server</string>
@@ -611,4 +613,61 @@
     <string name="widget_overlay_smart_hint">Vd: Ăn trưa 45k, Cafe 30k, Lương 15tr…</string>
     <string name="widget_overlay_save">Lưu ngay</string>
     <string name="widget_overlay_open_full">Mở form đầy đủ</string>
+
+    <!-- Menu quạt nhấn giữ nút + -->
+    <string name="quick_action_manual">Nhập tay</string>
+    <string name="quick_action_scan">Quét bill</string>
+    <string name="quick_action_image">Chọn ảnh</string>
+    <string name="quick_action_voice">Giọng nói</string>
+    <string name="quick_action_drag_hint">Kéo ngón tay đến mục muốn chọn rồi thả ra</string>
+
+    <!-- Quét hóa đơn / Biên lai bằng AI -->
+    <string name="receipt_scan_bill_tooltip">Quét hóa đơn</string>
+    <string name="receipt_saved_success">Đã lưu giao dịch từ hóa đơn!</string>
+    <string name="receipt_scanner_title">Quét hóa đơn / Biên lai</string>
+    <string name="receipt_scanner_subtitle">Chụp ảnh hoặc chọn ảnh hóa đơn để tự động trích xuất thông tin</string>
+    <string name="receipt_scan_title">Quét hóa đơn / Biên lai</string>
+    <string name="receipt_scan_subtitle">Chụp ảnh hoặc chọn ảnh hóa đơn để AI tự động trích xuất thông tin</string>
+    <string name="receipt_take_photo">Chụp ảnh</string>
+    <string name="receipt_choose_gallery">Chọn từ thư viện</string>
+    <string name="receipt_pick_gallery">Chọn từ thư viện</string>
+    <string name="receipt_scanning">Đang quét hóa đơn bằng AI…</string>
+    <string name="receipt_scanning_status">Đang quét hóa đơn bằng AI…</string>
+    <string name="receipt_scan_again">Quét lại</string>
+    <string name="receipt_rescan">Quét lại</string>
+    <string name="receipt_merchant">Cửa hàng / Nhà cung cấp</string>
+    <string name="receipt_total_amount">Tổng tiền</string>
+    <string name="receipt_items_detected">Các món đã nhận diện (%1$d)</string>
+    <string name="receipt_confidence">Độ tin cậy: %1$d%%</string>
+    <string name="receipt_confidence_format">Độ tin cậy AI: %1$d%%</string>
+    <string name="receipt_suggested_category_format">Danh mục: %1$s</string>
+    <string name="receipt_field_merchant">Cửa hàng / Mô tả</string>
+    <string name="receipt_field_amount_format">Tổng tiền (%1$s)</string>
+    <string name="receipt_field_amount_hint">Nhập tổng số tiền</string>
+    <string name="receipt_field_date">Ngày (YYYY-MM-DD)</string>
+    <string name="receipt_field_category">Danh mục</string>
+    <string name="receipt_items_header_format">Các món đã nhận diện (%1$d)</string>
+    <string name="receipt_hide_json">Ẩn JSON gốc</string>
+    <string name="receipt_view_json">Xem JSON gốc</string>
+    <string name="receipt_fill_form">Điền vào biểu mẫu</string>
+    <string name="receipt_apply">Điền vào biểu mẫu</string>
+    <string name="receipt_save_now">Lưu ngay</string>
+    <string name="receipt_error_invalid_image">Không thể đọc ảnh đã chọn</string>
+    <string name="receipt_error_no_data">Không nhận diện được thông tin hóa đơn. Hãy thử ảnh rõ nét hơn.</string>
+    <string name="receipt_error_no_text">Không đọc được chữ trên ảnh này. Vui lòng thử ảnh rõ nét hơn.</string>
+    <string name="receipt_error_generic">Quét hóa đơn thất bại. Vui lòng thử lại.</string>
+    <string name="receipt_error_invalid_amount">Vui lòng nhập số tiền hợp lệ lớn hơn 0</string>
+    <string name="receipt_retry_camera">Chụp lại</string>
+    <string name="receipt_pick_another">Chọn ảnh khác</string>
+    <string name="receipt_camera_permission_denied">Cần cấp quyền Camera để chụp ảnh hóa đơn</string>
+
+    <!-- Nhập giao dịch bằng giọng nói -->
+    <string name="voice_saved_success">Đã lưu giao dịch bằng giọng nói!</string>
+    <string name="voice_prompt_hint">Nói giao dịch của bạn (VD: Ăn trưa 45k)</string>
+    <string name="voice_service_unavailable">Thiết bị này không hỗ trợ nhận diện giọng nói</string>
+    <string name="voice_input_title">Nhập bằng giọng nói</string>
+    <string name="voice_transcript_label">Nội dung đã nói hoặc nhập</string>
+    <string name="voice_transcript_example">VD: Cafe 35k hoặc Lương 15 triệu</string>
+    <string name="voice_speak_button">Nói</string>
+    <string name="voice_analyze_button">Phân tích</string>
 </resources>

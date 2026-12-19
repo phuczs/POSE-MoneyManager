@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -54,12 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.Transaction
-import com.example.moneymanager.ui.components.resolveTransactionIcon
 import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.Error
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.theme.Success
+import com.example.moneymanager.ui.theme.TextGray
+import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.util.CalendarSpendingCalculator
 import com.example.moneymanager.util.DailySpendingSummary
 import com.example.moneymanager.util.toCurrencyString
@@ -118,9 +117,9 @@ fun SpendingCalendarCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -138,12 +137,9 @@ fun SpendingCalendarCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
@@ -159,23 +155,19 @@ fun SpendingCalendarCard(
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column {
                             Text(
                                 text = stringResource(R.string.calendar_spending_title),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = Color.White.copy(alpha = 0.78f)
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                )
                             )
                             Text(
                                 text = monthHeaderLabel,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color.White
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                )
                             )
                         }
                     }
@@ -223,14 +215,13 @@ fun SpendingCalendarCard(
                 }
             }
 
-            Column(modifier = Modifier.padding(14.dp)) {
-                val isDark = MoneyTheme.colors.isDark
+            Column(modifier = Modifier.padding(12.dp)) {
                 // Monthly Summary Strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MoneyTheme.colors.subtleSurface)
+                        .background(Color(0xFFF6F8FA))
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -239,34 +230,34 @@ fun SpendingCalendarCard(
                         Text(
                             text = stringResource(R.string.calendar_month_spent),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = TextGray
                         )
                         Text(
                             text = monthData.monthTotalExpense.toCurrencyString(currencyCode),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFeatureSettings = "tnum",
-                                color = MoneyTheme.colors.expenseColor
+                                color = Error
                             )
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        color = MediumGreen.copy(alpha = 0.12f)
                     ) {
                         Text(
                             text = stringResource(R.string.calendar_active_days, monthData.activeSpendingDays),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFeatureSettings = "tnum",
-                                color = MaterialTheme.colorScheme.primary
+                                color = MediumGreen
                             ),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Weekday Header Row (Mon -> Sun)
                 Row(
@@ -279,11 +270,7 @@ fun SpendingCalendarCard(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = if (isWeekend) {
-                                    if (isDark) Color(0xFFFF8A65) else Color(0xFFD84315)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = if (isWeekend) Color(0xFFD84315) else TextGray
                             ),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
@@ -306,18 +293,18 @@ fun SpendingCalendarCard(
                 }
 
                 val rows = remember(gridCells) { gridCells.chunked(7) }
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     rows.forEach { weekRow ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             weekRow.forEach { daySummary ->
                                 if (daySummary == null) {
                                     Spacer(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .defaultMinSize(minHeight = 48.dp)
+                                            .height(42.dp)
                                     )
                                 } else {
                                     CalendarDayCell(
@@ -335,8 +322,8 @@ fun SpendingCalendarCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MoneyTheme.colors.divider)
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = Color(0xFFECEFF1))
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Selected Day Detail Section
@@ -370,30 +357,18 @@ private fun CalendarDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = MoneyTheme.colors.isDark
-    val cellBg = if (isDark) {
-        when {
-            isSelected -> Color(0xFF0E4D42)
-            summary.intensityLevel == 4 -> Color(0xFF5D261E)
-            summary.intensityLevel == 3 -> Color(0xFF4E2D1B)
-            summary.intensityLevel == 2 -> Color(0xFF3A281A)
-            summary.intensityLevel == 1 -> Color(0xFF282420)
-            else -> MoneyTheme.colors.subtleSurface
-        }
-    } else {
-        when {
-            isSelected -> Color(0xFF0B1C1A)
-            summary.intensityLevel == 4 -> Color(0xFFFFCCBC)
-            summary.intensityLevel == 3 -> Color(0xFFFFE0B2)
-            summary.intensityLevel == 2 -> Color(0xFFFFF3E0)
-            summary.intensityLevel == 1 -> Color(0xFFFFFBF0)
-            else -> Color(0xFFF8F9FA)
-        }
+    val cellBg = when {
+        isSelected -> Color(0xFF0B1C1A)
+        summary.intensityLevel == 4 -> Color(0xFFFFCCBC)
+        summary.intensityLevel == 3 -> Color(0xFFFFE0B2)
+        summary.intensityLevel == 2 -> Color(0xFFFFF3E0)
+        summary.intensityLevel == 1 -> Color(0xFFFFFBF0)
+        else -> Color(0xFFF8F9FA)
     }
 
     val borderStroke = when {
-        isSelected -> BorderStroke(1.5.dp, if (isDark) MaterialTheme.colorScheme.primary else Color(0xFF0B1C1A))
-        isToday -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+        isSelected -> BorderStroke(1.5.dp, Color(0xFF0B1C1A))
+        isToday -> BorderStroke(1.5.dp, MediumGreen)
         else -> null
     }
 
@@ -407,61 +382,29 @@ private fun CalendarDayCell(
 
     val dayTextColor = when {
         isSelected -> Color.White
-        isToday -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurface
+        isToday -> MediumGreen
+        else -> TextPrimary
     }
     val amountColor = when {
         isSelected -> Color(0xFFFFAB91)
-        isDark -> if (summary.intensityLevel >= 3) Color(0xFFFF8A65) else Color(0xFFFFB74D)
         summary.intensityLevel >= 3 -> Color(0xFFB71C1C)
         else -> Color(0xFFD84315)
     }
 
-    val dominantTx = remember(summary.transactions) {
-        summary.transactions
-            .filter { it.type.equals("expense", ignoreCase = true) }
-            .maxByOrNull { it.amount }
-            ?: summary.transactions.firstOrNull()
-    }
-    val dominantIcon = remember(dominantTx) {
-        dominantTx?.let {
-            resolveTransactionIcon(
-                category = it.category,
-                description = it.description,
-                type = it.type
-            )
-        }
-    }
-
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 52.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .height(42.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(cellBg)
             .then(
-                if (borderStroke != null) Modifier.border(borderStroke, RoundedCornerShape(11.dp))
+                if (borderStroke != null) Modifier.border(borderStroke, RoundedCornerShape(10.dp))
                 else Modifier
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 3.dp, vertical = 4.dp)
+            .padding(horizontal = 2.dp, vertical = 3.dp)
     ) {
-        // Dominant transaction icon or income dot in top-right corner
-        if (dominantIcon != null) {
-            val isIncomeOnly = summary.totalExpense <= 0.0 && summary.totalIncome > 0.0
-            Icon(
-                imageVector = dominantIcon,
-                contentDescription = null,
-                tint = when {
-                    isSelected -> if (isIncomeOnly) Color(0xFF80CBC4) else Color.White.copy(alpha = 0.85f)
-                    isIncomeOnly -> Success
-                    else -> amountColor.copy(alpha = 0.85f)
-                },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 1.dp, end = 1.dp)
-                    .size(10.dp)
-            )
-        } else if (summary.totalIncome > 0.0) {
+        // Tiny green dot when there was also income on that day
+        if (summary.totalIncome > 0.0) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -488,7 +431,7 @@ private fun CalendarDayCell(
             )
 
             if (compactExpense.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 Text(
                     text = compactExpense,
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -499,7 +442,7 @@ private fun CalendarDayCell(
                     ),
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Clip
                 )
             }
         }
@@ -529,7 +472,7 @@ private fun SelectedDayBreakdown(
                 text = dateLabel,
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = TextPrimary
                 )
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -539,7 +482,7 @@ private fun SelectedDayBreakdown(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum",
-                            color = MoneyTheme.colors.incomeColor
+                            color = Success
                         )
                     )
                 }
@@ -549,7 +492,7 @@ private fun SelectedDayBreakdown(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum",
-                            color = MoneyTheme.colors.expenseColor
+                            color = Error
                         )
                     )
                 }
@@ -565,12 +508,23 @@ private fun SelectedDayBreakdown(
                 Text(
                     text = stringResource(R.string.calendar_no_spending_day),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextGray,
+                    modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onAddTransactionClick) {
+                Spacer(modifier = Modifier.width(8.dp))
+                TextButton(
+                    onClick = onAddTransactionClick,
+                    modifier = Modifier.padding(0.dp)
+                ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.add_transaction), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = stringResource(R.string.add_transaction),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         } else {
@@ -579,42 +533,21 @@ private fun SelectedDayBreakdown(
                 Surface(
                     onClick = { onTransactionClick(tx.id) },
                     shape = RoundedCornerShape(12.dp),
-                    color = MoneyTheme.colors.subtleSurface
+                    color = Color(0xFFF8F9FA)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (isExpense) MoneyTheme.colors.expenseContainer else MoneyTheme.colors.incomeContainer
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = resolveTransactionIcon(
-                                    category = tx.category,
-                                    description = tx.description,
-                                    type = tx.type
-                                ),
-                                contentDescription = null,
-                                tint = if (isExpense) MoneyTheme.colors.expenseColor else MoneyTheme.colors.incomeColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = tx.description.ifBlank { tx.category },
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = TextPrimary
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -622,7 +555,7 @@ private fun SelectedDayBreakdown(
                             Text(
                                 text = tx.category,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = TextGray
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -631,7 +564,7 @@ private fun SelectedDayBreakdown(
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFeatureSettings = "tnum",
-                                color = if (isExpense) MoneyTheme.colors.expenseColor else MoneyTheme.colors.incomeColor
+                                color = if (isExpense) Error else Success
                             )
                         )
                     }
