@@ -53,7 +53,7 @@ class FakeSettingsRepository : SettingsRepository {
     }
 
     override suspend fun syncFromRemote(userId: String) {
-        // No-op in lightweight unit test fake
+        TODO("Not yet implemented")
     }
 
     private val _selectedCurrency = MutableStateFlow("VND")
@@ -84,17 +84,20 @@ class FakeSettingsRepository : SettingsRepository {
         _recentCapturedNotifications.value = (listOf(entry) + _recentCapturedNotifications.value).take(15)
     }
 
-    private val _ollamaBaseUrl = MutableStateFlow("http://10.0.2.2:11434/")
-    override val ollamaBaseUrl: StateFlow<String> = _ollamaBaseUrl.asStateFlow()
+    override val ollamaBaseUrl: StateFlow<String>
+        get() = TODO("Not yet implemented")
+
     override fun setOllamaBaseUrl(url: String) {
-        _ollamaBaseUrl.value = url.ifBlank { "http://10.0.2.2:11434/" }
+        TODO("Not yet implemented")
     }
 
-    private val _themeMode = MutableStateFlow(AppThemeMode.SYSTEM)
-    override val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+    override val themeMode: StateFlow<AppThemeMode>
+        get() = TODO("Not yet implemented")
+
     override fun setThemeMode(mode: AppThemeMode) {
-        _themeMode.value = mode
+        TODO("Not yet implemented")
     }
+
 }
 
 class OnboardingPreferencesTest {
@@ -189,17 +192,5 @@ class OnboardingPreferencesTest {
             else -> Screen.Dashboard.route
         }
         assertEquals(Screen.Login.route, destination)
-    }
-
-    @Test
-    fun `themeMode defaults to SYSTEM and updates cleanly`() {
-        assertEquals(AppThemeMode.SYSTEM, fakeRepository.themeMode.value)
-        fakeRepository.setThemeMode(AppThemeMode.DARK)
-        assertEquals(AppThemeMode.DARK, fakeRepository.themeMode.value)
-        fakeRepository.setThemeMode(AppThemeMode.LIGHT)
-        assertEquals(AppThemeMode.LIGHT, fakeRepository.themeMode.value)
-        assertEquals(AppThemeMode.DARK, AppThemeMode.fromStorageKey("dark"))
-        assertEquals(AppThemeMode.LIGHT, AppThemeMode.fromStorageKey("LIGHT"))
-        assertEquals(AppThemeMode.SYSTEM, AppThemeMode.fromStorageKey("unknown"))
     }
 }

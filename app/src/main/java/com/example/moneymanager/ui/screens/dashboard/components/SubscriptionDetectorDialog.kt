@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,14 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.domain.model.DetectedSubscription
 import com.example.moneymanager.domain.model.RecurringFrequency
+import com.example.moneymanager.ui.theme.DarkGreen
+import com.example.moneymanager.ui.theme.LightGreen
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
+import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.TextSecondary
 import com.example.moneymanager.util.toCurrencyString
 
 @Composable
@@ -60,11 +61,6 @@ fun SubscriptionHunterBanner(
 
     val untrackedCount = subscriptions.count { !it.isAlreadyTracked }
     val totalMonthly = subscriptions.sumOf { it.amount }
-    val isDark = MoneyTheme.colors.isDark
-    val bannerBg = if (isDark) Color(0xFF281B32) else Color(0xFFF3E5F5)
-    val accentPurple = if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
-    val titleColor = if (isDark) Color(0xFFF3E5F5) else Color(0xFF4A148C)
-    val subColor = if (isDark) Color(0xFFE1BEE7) else Color(0xFF6A1B9A)
 
     Card(
         modifier = modifier
@@ -72,7 +68,7 @@ fun SubscriptionHunterBanner(
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = bannerBg),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E5F5)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
@@ -90,7 +86,7 @@ fun SubscriptionHunterBanner(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(accentPurple.copy(alpha = 0.16f)),
+                        .background(Color(0xFF7B1FA2).copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = "🔄", fontSize = 20.sp)
@@ -101,7 +97,7 @@ fun SubscriptionHunterBanner(
                         text = "Smart Subscription Hunter",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = titleColor
+                        color = Color(0xFF4A148C)
                     )
                     Text(
                         text = if (untrackedCount > 0)
@@ -109,7 +105,7 @@ fun SubscriptionHunterBanner(
                         else
                             "Đã rà soát ${subscriptions.size} dịch vụ định kỳ của bạn",
                         style = MaterialTheme.typography.bodySmall,
-                        color = subColor
+                        color = Color(0xFF6A1B9A)
                     )
                 }
             }
@@ -139,8 +135,7 @@ fun SubscriptionDetectorBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(
             modifier = Modifier
@@ -158,12 +153,12 @@ fun SubscriptionDetectorBottomSheet(
                         text = "Smart Subscription Hunter 🔄",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = DarkGreen
                     )
                     Text(
                         text = "Truy vết các khoản chi định kỳ và tự động hoá quản lý",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = TextSecondary
                     )
                 }
             }
@@ -177,7 +172,7 @@ fun SubscriptionDetectorBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.incomeContainer)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
             ) {
                 Row(
                     modifier = Modifier
@@ -187,22 +182,22 @@ fun SubscriptionDetectorBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Tổng chi phí/tháng", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "Tổng chi phí/tháng", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         Text(
                             text = totalMonthly.toCurrencyString(currencyCode),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MoneyTheme.colors.incomeColor
+                            color = Color(0xFF2E7D32)
                         )
                     }
-                    Box(modifier = Modifier.width(1.dp).height(30.dp).background(MoneyTheme.colors.incomeColor.copy(alpha = 0.25f)))
+                    Box(modifier = Modifier.width(1.dp).height(30.dp).background(Color(0xFFC8E6C9)))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Ước tính cả năm", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "Ước tính cả năm", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         Text(
                             text = totalAnnual.toCurrencyString(currencyCode),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MoneyTheme.colors.incomeColor
+                            color = Color(0xFF1B5E20)
                         )
                     }
                 }
@@ -211,11 +206,10 @@ fun SubscriptionDetectorBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Subscriptions List
-            val maxListHeight = (LocalConfiguration.current.screenHeightDp * 0.50f).dp
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = maxListHeight),
+                    .height(380.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(subscriptions) { sub ->
@@ -241,7 +235,7 @@ private fun SubscriptionItemRow(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.subtleSurface),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FBFB)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -261,7 +255,7 @@ private fun SubscriptionItemRow(
                             text = subscription.name,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = TextPrimary
                         )
                         val freqText = when (subscription.frequency) {
                             RecurringFrequency.MONTHLY -> "/ tháng"
@@ -272,7 +266,7 @@ private fun SubscriptionItemRow(
                         Text(
                             text = "${subscription.amount.toCurrencyString(currencyCode)} $freqText • Đã trừ ${subscription.detectedCycleCount} lần",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = TextSecondary
                         )
                     }
                 }
@@ -281,7 +275,7 @@ private fun SubscriptionItemRow(
                 if (subscription.isAlreadyTracked) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MoneyTheme.colors.incomeContainer
+                        color = Color(0xFFE8F5E9)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -290,14 +284,14 @@ private fun SubscriptionItemRow(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = "Tracked",
-                                tint = MoneyTheme.colors.incomeColor,
+                                tint = Color(0xFF2E7D32),
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Đang theo dõi",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MoneyTheme.colors.incomeColor,
+                                color = Color(0xFF2E7D32),
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -322,21 +316,21 @@ private fun SubscriptionItemRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(MoneyTheme.colors.warningContainer)
+                        .background(Color(0xFFFFF8E1))
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lightbulb,
                         contentDescription = "Tip",
-                        tint = MoneyTheme.colors.warningColor,
+                        tint = Color(0xFFF57F17),
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = subscription.suggestedTip,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color(0xFFE65100),
                         fontSize = 11.sp
                     )
                 }

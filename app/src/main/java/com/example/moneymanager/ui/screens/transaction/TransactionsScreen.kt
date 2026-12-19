@@ -59,6 +59,7 @@ import com.example.moneymanager.ui.screens.transaction.components.AnomalyAlertBa
 import com.example.moneymanager.ui.screens.transaction.components.AnomalyBadgePill
 import com.example.moneymanager.ui.screens.transaction.components.AnomalyReviewBottomSheet
 import com.example.moneymanager.ui.screens.transaction.components.AnomalyReviewDialog
+import com.example.moneymanager.ui.screens.transaction.components.ReceiptScanBottomSheet
 import com.example.moneymanager.ui.theme.MediumGreen
 import com.example.moneymanager.ui.theme.MoneyTheme
 import com.example.moneymanager.ui.components.SyncStatusIndicator
@@ -126,6 +127,7 @@ fun TransactionsScreen(
     var isSearchActive by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
+    var showReceiptScanner by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     // Filter states
@@ -263,6 +265,34 @@ fun TransactionsScreen(
                 }
             }
         },
+        floatingActionButton = {
+            if (selectedMainTab == "transactions" && !isSelectionMode) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = { showReceiptScanner = true },
+                        containerColor = stitch.successContainer,
+                        contentColor = stitch.primary,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DocumentScanner,
+                            contentDescription = stringResource(R.string.receipt_scan_bill_tooltip)
+                        )
+                    }
+                    FloatingActionButton(
+                        onClick = onNavigateToAddTransaction,
+                        containerColor = stitch.primary,
+                        contentColor = stitch.onPrimary,
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add Transaction")
+                    }
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = stitch.screenSurface
     ) { paddingValues ->
@@ -278,199 +308,199 @@ fun TransactionsScreen(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
             ) {
-            // Segmented Tab Switcher (Transactions vs Recurring)
-            if (!isSearchActive && !searchFilterState.isActive && !isSelectionMode) {
-                SegmentedTabSelector(
-                    selectedTab = selectedMainTab,
-                    onTabSelected = { selectedMainTab = it },
-                    stitch = stitch
-                )
-            }
-
-            if (selectedMainTab == "transactions") {
-                // Filters (Hide basic filters if search or advanced filter is active)
-                if (!isSearchActive && !searchFilterState.isActive) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    TransactionFilters(
-                        selectedType = selectedTypeFilter,
-                        onTypeSelected = { selectedTypeFilter = it },
-                        selectedMonth = selectedMonthFilter,
-                        onMonthSelected = { selectedMonthFilter = it },
-                        months = months,
+                // Segmented Tab Switcher (Transactions vs Recurring)
+                if (!isSearchActive && !searchFilterState.isActive && !isSelectionMode) {
+                    SegmentedTabSelector(
+                        selectedTab = selectedMainTab,
+                        onTabSelected = { selectedMainTab = it },
                         stitch = stitch
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                } else if (searchFilterState.isActive) {
-                    // Active filter banner
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.filter_transactions) + " (Active)",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = stitch.primary
-                        )
-                        TextButton(onClick = { transactionViewModel.clearAdvancedFilter() }) {
-                            Text(stringResource(R.string.filter_reset), fontSize = 12.sp, color = stitch.error)
-                        }
-                    }
                 }
 
-                // Bank Balance Pending Review Banner
-                if (pendingBankCount > 0 && !isSelectionMode && !isSearchActive) {
-                    val isDark = MoneyTheme.colors.isDark
-                    Surface(
-                        onClick = onNavigateToBankAccounts,
-                        shape = RoundedCornerShape(16.dp),
-                        color = MoneyTheme.colors.warningContainer,
-                        border = BorderStroke(1.dp, if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 10.dp)
-                    ) {
+                if (selectedMainTab == "transactions") {
+                    // Filters (Hide basic filters if search or advanced filter is active)
+                    if (!isSearchActive && !searchFilterState.isActive) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TransactionFilters(
+                            selectedType = selectedTypeFilter,
+                            onTypeSelected = { selectedTypeFilter = it },
+                            selectedMonth = selectedMonthFilter,
+                            onMonthSelected = { selectedMonthFilter = it },
+                            months = months,
+                            stitch = stitch
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    } else if (searchFilterState.isActive) {
+                        // Active filter banner
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.filter_transactions) + " (Active)",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = stitch.primary
+                            )
+                            TextButton(onClick = { transactionViewModel.clearAdvancedFilter() }) {
+                                Text(stringResource(R.string.filter_reset), fontSize = 12.sp, color = stitch.error)
+                            }
+                        }
+                    }
+
+                    // Bank Balance Pending Review Banner
+                    if (pendingBankCount > 0 && !isSelectionMode && !isSearchActive) {
+                        val isDark = MoneyTheme.colors.isDark
+                        Surface(
+                            onClick = onNavigateToBankAccounts,
+                            shape = RoundedCornerShape(16.dp),
+                            color = MoneyTheme.colors.warningContainer,
+                            border = BorderStroke(1.dp, if (isDark) Color(0xFF664B1C) else Color(0xFFFFD54F)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
                         ) {
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccountBalance,
-                                    contentDescription = null,
-                                    tint = MoneyTheme.colors.warningColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.bank_pending_banner, pendingBankCount),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = stitch.onSurface
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccountBalance,
+                                        contentDescription = null,
+                                        tint = MoneyTheme.colors.warningColor,
+                                        modifier = Modifier.size(18.dp)
                                     )
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.bank_pending_banner_cta),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = stitch.primary
-                                )
-                            )
-                        }
-                    }
-                }
-
-                // Phase 5.2: Anomaly Detective protective banner
-                if (anomalies.isNotEmpty() && !isSelectionMode && !isSearchActive) {
-                    val highestSeverity = anomalies.values.maxByOrNull { it.severity.rank }?.severity
-                        ?: AnomalySeverity.MEDIUM
-                    AnomalyAlertBanner(
-                        anomaliesCount = anomalies.size,
-                        highestSeverity = highestSeverity,
-                        onReviewClick = { showAnomalySheet = true },
-                        modifier = Modifier.padding(bottom = 10.dp)
-                    )
-                }
-
-                // Paged transactions list — Room-backed, offline-first
-                when {
-                    isSearchActive || searchFilterState.isActive -> {
-                        // Search & advanced filter query results
-                        when (transactionsState) {
-                            is TransactionViewModel.TransactionsState.Loading -> {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = stitch.primary)
-                                }
-                            }
-                            is TransactionViewModel.TransactionsState.Error -> {
-                                Box(modifier = Modifier.fillMaxSize()) {
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = (transactionsState as TransactionViewModel.TransactionsState.Error).message,
-                                        color = stitch.error,
-                                        modifier = Modifier.align(Alignment.Center)
+                                        text = stringResource(R.string.bank_pending_banner, pendingBankCount),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = stitch.onSurface
+                                        )
                                     )
                                 }
-                            }
-                            is TransactionViewModel.TransactionsState.Success -> {
-                                val transactions = (transactionsState as TransactionViewModel.TransactionsState.Success).transactions
-                                if (transactions.isEmpty()) {
-                                    EmptyTransactionsPlaceholder(isSearchActive = true)
-                                } else {
-                                    PagedTransactionList(
-                                        transactions = transactions,
-                                        allCategories = allCategories,
-                                        anomalies = anomalies,
-                                        languageCode = currentLanguage,
-                                        isSelectionMode = isSelectionMode,
-                                        selectedTransactionIds = selectedTransactionIds,
-                                        currencyCode = currencyCode,
-                                        stitch = stitch,
-                                        onTransactionClick = onTransactionClick,
-                                        onAnomalyClick = { tx, anomaly -> selectedAnomalyTx = tx to anomaly },
-                                        transactionViewModel = transactionViewModel
+                                Text(
+                                    text = stringResource(R.string.bank_pending_banner_cta),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = stitch.primary
                                     )
-                                }
+                                )
                             }
                         }
                     }
-                    else -> {
-                        PagedTransactionListWithPaging(
-                            pagedTransactions = pagedTransactions,
-                            allCategories = allCategories,
-                            anomalies = anomalies,
-                            languageCode = currentLanguage,
-                            isSelectionMode = isSelectionMode,
-                            selectedTransactionIds = selectedTransactionIds,
-                            currencyCode = currencyCode,
-                            stitch = stitch,
-                            onTransactionClick = onTransactionClick,
-                            onAnomalyClick = { tx, anomaly -> selectedAnomalyTx = tx to anomaly },
-                            transactionViewModel = transactionViewModel
+
+                    // Phase 5.2: Anomaly Detective protective banner
+                    if (anomalies.isNotEmpty() && !isSelectionMode && !isSearchActive) {
+                        val highestSeverity = anomalies.values.maxByOrNull { it.severity.rank }?.severity
+                            ?: AnomalySeverity.MEDIUM
+                        AnomalyAlertBanner(
+                            anomaliesCount = anomalies.size,
+                            highestSeverity = highestSeverity,
+                            onReviewClick = { showAnomalySheet = true },
+                            modifier = Modifier.padding(bottom = 10.dp)
                         )
                     }
-                }
-            } else {
-                // RECURRING TRANSACTIONS CONTENT
-                RecurringTransactionsTabContent(
-                    uiState = recurringUiState,
-                    allCategories = allCategories,
-                    currencyCode = currencyCode,
-                    selectedTypeFilter = recurringTypeFilter,
-                    onTypeFilterSelected = { recurringTypeFilter = it },
-                    onToggleActive = { id, active -> recurringViewModel.toggleActive(id, active) },
-                    onEdit = { item ->
-                        recurringToEdit = item
-                        showAddEditRecurringSheet = true
-                    },
-                    onDelete = { item ->
-                        recurringToDelete = item
-                    },
-                    onAddNew = {
-                        recurringToEdit = null
-                        showAddEditRecurringSheet = true
-                    },
-                    onProcessDue = {
-                        recurringViewModel.processDueItems()
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                if (currentLanguage == "vi") "Đã kiểm tra và xử lý các giao dịch định kỳ đến hạn"
-                                else "Checked and processed due recurring transactions"
+
+                    // Paged transactions list — Room-backed, offline-first
+                    when {
+                        isSearchActive || searchFilterState.isActive -> {
+                            // Search & advanced filter query results
+                            when (transactionsState) {
+                                is TransactionViewModel.TransactionsState.Loading -> {
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = stitch.primary)
+                                    }
+                                }
+                                is TransactionViewModel.TransactionsState.Error -> {
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        Text(
+                                            text = (transactionsState as TransactionViewModel.TransactionsState.Error).message,
+                                            color = stitch.error,
+                                            modifier = Modifier.align(Alignment.Center)
+                                        )
+                                    }
+                                }
+                                is TransactionViewModel.TransactionsState.Success -> {
+                                    val transactions = (transactionsState as TransactionViewModel.TransactionsState.Success).transactions
+                                    if (transactions.isEmpty()) {
+                                        EmptyTransactionsPlaceholder(isSearchActive = true)
+                                    } else {
+                                        PagedTransactionList(
+                                            transactions = transactions,
+                                            allCategories = allCategories,
+                                            anomalies = anomalies,
+                                            languageCode = currentLanguage,
+                                            isSelectionMode = isSelectionMode,
+                                            selectedTransactionIds = selectedTransactionIds,
+                                            currencyCode = currencyCode,
+                                            stitch = stitch,
+                                            onTransactionClick = onTransactionClick,
+                                            onAnomalyClick = { tx, anomaly -> selectedAnomalyTx = tx to anomaly },
+                                            transactionViewModel = transactionViewModel
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        else -> {
+                            PagedTransactionListWithPaging(
+                                pagedTransactions = pagedTransactions,
+                                allCategories = allCategories,
+                                anomalies = anomalies,
+                                languageCode = currentLanguage,
+                                isSelectionMode = isSelectionMode,
+                                selectedTransactionIds = selectedTransactionIds,
+                                currencyCode = currencyCode,
+                                stitch = stitch,
+                                onTransactionClick = onTransactionClick,
+                                onAnomalyClick = { tx, anomaly -> selectedAnomalyTx = tx to anomaly },
+                                transactionViewModel = transactionViewModel
                             )
                         }
-                    },
-                    stitch = stitch
-                )
-            }
+                    }
+                } else {
+                    // RECURRING TRANSACTIONS CONTENT
+                    RecurringTransactionsTabContent(
+                        uiState = recurringUiState,
+                        allCategories = allCategories,
+                        currencyCode = currencyCode,
+                        selectedTypeFilter = recurringTypeFilter,
+                        onTypeFilterSelected = { recurringTypeFilter = it },
+                        onToggleActive = { id, active -> recurringViewModel.toggleActive(id, active) },
+                        onEdit = { item ->
+                            recurringToEdit = item
+                            showAddEditRecurringSheet = true
+                        },
+                        onDelete = { item ->
+                            recurringToDelete = item
+                        },
+                        onAddNew = {
+                            recurringToEdit = null
+                            showAddEditRecurringSheet = true
+                        },
+                        onProcessDue = {
+                            recurringViewModel.processDueItems()
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    if (currentLanguage == "vi") "Đã kiểm tra và xử lý các giao dịch định kỳ đến hạn"
+                                    else "Checked and processed due recurring transactions"
+                                )
+                            }
+                        },
+                        stitch = stitch
+                    )
+                }
             }
         }
     }
@@ -675,6 +705,19 @@ fun TransactionsScreen(
                         if (currentLanguage == "vi") "Đã lưu giao dịch định kỳ thành công"
                         else "Recurring transaction saved successfully"
                     )
+                }
+            }
+        )
+    }
+
+    if (showReceiptScanner) {
+        val receiptSavedMsg = stringResource(R.string.receipt_saved_success)
+        ReceiptScanBottomSheet(
+            onDismiss = { showReceiptScanner = false },
+            onSavedImmediately = {
+                transactionViewModel.loadAllTransactions()
+                scope.launch {
+                    snackbarHostState.showSnackbar(receiptSavedMsg)
                 }
             }
         )
@@ -1108,7 +1151,7 @@ private fun PagedTransactionList(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 32.dp, top = 4.dp)
+        contentPadding = PaddingValues(bottom = 112.dp, top = 4.dp)
     ) {
         grouped.forEach { (dateStr, txList) ->
             val dailyNet = txList.sumOf { tx -> if (tx.type == "income") tx.amount else -tx.amount }
@@ -1214,7 +1257,7 @@ private fun PagedTransactionListWithPaging(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 32.dp, top = 4.dp)
+                contentPadding = PaddingValues(bottom = 112.dp, top = 4.dp)
             ) {
                 items(
                     count = pagedTransactions.itemCount,
@@ -1611,7 +1654,7 @@ private fun TransactionListItem(
 
         Text(
             text = (if (isIncome) "+" else "-") +
-                transaction.amount.toCurrencyString(currencyCode),
+                    transaction.amount.toCurrencyString(currencyCode),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,

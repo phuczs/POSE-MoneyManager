@@ -20,11 +20,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.R
@@ -52,14 +50,10 @@ fun DualCashflowTrendChart(
         if (maxVal > 0) maxVal else 1.0
     }
 
-    val baselineColor = MoneyTheme.colors.divider
-    val selectedLabelArgb = MaterialTheme.colorScheme.onSurface.toArgb()
-    val defaultLabelArgb = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
-
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -68,16 +62,12 @@ fun DualCashflowTrendChart(
                 .padding(20.dp)
         ) {
             // Header + Legend
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -97,10 +87,8 @@ fun DualCashflowTrendChart(
                         text = stringResource(R.string.cashflow_trend_title),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                            color = TextPrimary
+                        )
                     )
                 }
 
@@ -115,7 +103,7 @@ fun DualCashflowTrendChart(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.income),
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.labelSmall.copy(color = TextGray)
                     )
 
                     Spacer(modifier = Modifier.width(12.dp))
@@ -129,7 +117,7 @@ fun DualCashflowTrendChart(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.expense),
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.labelSmall.copy(color = TextGray)
                     )
                 }
             }
@@ -141,16 +129,15 @@ fun DualCashflowTrendChart(
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MoneyTheme.colors.subtleSurface,
+                        color = Color(0xFFF9FAFB),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        @OptIn(ExperimentalLayoutApi::class)
-                        FlowRow(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "Mốc ${pt.label}:",
@@ -160,14 +147,14 @@ fun DualCashflowTrendChart(
                                 Text(
                                     text = "Thu: +${pt.income.toCurrencyString(currencyCode)}",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = MoneyTheme.colors.incomeColor,
+                                        color = MediumGreen,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 )
                                 Text(
                                     text = "Chi: -${pt.expense.toCurrencyString(currencyCode)}",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = MoneyTheme.colors.expenseColor,
+                                        color = Error,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 )
@@ -189,7 +176,7 @@ fun DualCashflowTrendChart(
                 ) {
                     Text(
                         text = stringResource(R.string.no_data_trends),
-                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.bodyMedium.copy(color = TextGray)
                     )
                 }
             } else {
@@ -213,20 +200,15 @@ fun DualCashflowTrendChart(
                             }
                     ) {
                         val canvasWidth = size.width
-                        val labelReserve = maxOf(28.dp.toPx(), 18.sp.toPx())
-                        val canvasHeight = (size.height - labelReserve).coerceAtLeast(1f)
+                        val canvasHeight = size.height - 30.dp.toPx()
                         val count = trendPoints.size
-                        val slotWidth = canvasWidth / count.coerceAtLeast(1)
+                        val slotWidth = canvasWidth / count
                         val barWidth = (slotWidth * 0.28f).coerceAtMost(16.dp.toPx())
                         val progress = animationProgress.value
-                        val minLabelSlot = 28.dp.toPx()
-                        val labelStep = if (slotWidth > 0f && slotWidth < minLabelSlot) {
-                            (minLabelSlot / slotWidth).toInt().coerceAtLeast(1)
-                        } else 1
 
                         // Baseline
                         drawLine(
-                            color = baselineColor,
+                            color = Color(0xFFE0E0E0),
                             start = Offset(0f, canvasHeight),
                             end = Offset(canvasWidth, canvasHeight),
                             strokeWidth = 1.dp.toPx()
@@ -267,22 +249,20 @@ fun DualCashflowTrendChart(
                                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                             )
 
-                            // Label on X axis (avoid overlap on dense datasets / narrow screens)
-                            if (index % labelStep == 0 || selectedIndex == index || index == trendPoints.lastIndex) {
-                                drawContext.canvas.nativeCanvas.apply {
-                                    val paint = android.graphics.Paint().apply {
-                                        color = if (selectedIndex == index) selectedLabelArgb else defaultLabelArgb
-                                        textSize = 10.sp.toPx()
-                                        textAlign = android.graphics.Paint.Align.CENTER
-                                        isFakeBoldText = selectedIndex == index
-                                    }
-                                    drawText(
-                                        point.label,
-                                        slotCenterX,
-                                        canvasHeight + (labelReserve * 0.68f),
-                                        paint
-                                    )
+                            // Label on X axis
+                            drawContext.canvas.nativeCanvas.apply {
+                                val paint = android.graphics.Paint().apply {
+                                    color = if (selectedIndex == index) android.graphics.Color.DKGRAY else android.graphics.Color.GRAY
+                                    textSize = 10.sp.toPx()
+                                    textAlign = android.graphics.Paint.Align.CENTER
+                                    isFakeBoldText = selectedIndex == index
                                 }
+                                drawText(
+                                    point.label,
+                                    slotCenterX,
+                                    canvasHeight + 20.dp.toPx(),
+                                    paint
+                                )
                             }
                         }
                     }

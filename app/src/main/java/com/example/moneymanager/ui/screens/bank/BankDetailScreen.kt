@@ -57,7 +57,9 @@ import com.example.moneymanager.ui.screens.bank.components.BalanceTrendCanvasCha
 import com.example.moneymanager.ui.screens.bank.components.BankAccountCard
 import com.example.moneymanager.ui.screens.bank.components.ConfirmBankTransactionDialog
 import com.example.moneymanager.ui.screens.bank.components.parseBankAccentColor
+import com.example.moneymanager.ui.theme.BackgroundGray
 import com.example.moneymanager.ui.theme.MediumGreen
+import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.ui.viewmodel.BankAccountViewModel
 import com.example.moneymanager.ui.viewmodel.BankOneShotEvent
 import com.example.moneymanager.ui.viewmodel.BankUiState
@@ -68,7 +70,6 @@ private enum class ChangeFilter { ALL, AUTO, PENDING, IGNORED }
 @Composable
 fun BankDetailScreen(
     bankAccountId: String,
-    initialConfirmChangeId: String = "",
     onNavigateBack: () -> Unit,
     onNavigateToSandbox: (String) -> Unit,
     onNavigateToEditTransaction: (String) -> Unit,
@@ -87,23 +88,8 @@ fun BankDetailScreen(
 
     var filter by remember { mutableStateOf(ChangeFilter.ALL) }
     var changeToConfirm by remember { mutableStateOf<BalanceChange?>(null) }
-    var handledInitialConfirm by remember(initialConfirmChangeId) { mutableStateOf(false) }
     var showEditSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-
-    LaunchedEffect(changes, initialConfirmChangeId) {
-        if (!handledInitialConfirm && initialConfirmChangeId.isNotBlank()) {
-            val match = changes.firstOrNull { it.id == initialConfirmChangeId }
-            if (match != null) {
-                handledInitialConfirm = true
-                if (match.linkedTransactionId.isNullOrBlank()) {
-                    changeToConfirm = match
-                } else {
-                    onNavigateToEditTransaction(match.linkedTransactionId)
-                }
-            }
-        }
-    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -131,7 +117,7 @@ fun BankDetailScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = BackgroundGray,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -158,7 +144,7 @@ fun BankDetailScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
         }
     ) { paddingValues ->
@@ -169,7 +155,7 @@ fun BankDetailScreen(
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = stringResource(R.string.bank_empty_title), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = stringResource(R.string.bank_empty_title), color = TextGray)
             }
         } else {
             LazyColumn(
@@ -252,11 +238,11 @@ fun BankDetailScreen(
                     item {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface
+                            color = Color.White
                         ) {
                             Text(
                                 text = stringResource(R.string.bank_no_changes_yet),
-                                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                                style = MaterialTheme.typography.bodyMedium.copy(color = TextGray),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()

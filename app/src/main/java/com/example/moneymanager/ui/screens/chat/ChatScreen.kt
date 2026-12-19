@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +52,7 @@ import com.example.moneymanager.domain.model.SmartReplyCategory
 import com.example.moneymanager.domain.model.SmartReplyChip
 import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
+import com.example.moneymanager.ui.theme.TextGray
 import com.example.moneymanager.ui.viewmodel.ChatUiState
 import com.example.moneymanager.ui.viewmodel.ChatViewModel
 import kotlinx.coroutines.launch
@@ -165,12 +164,11 @@ fun ChatScreen(
         )
     }
 
-    val drawerWidth = minOf(340.dp, (LocalConfiguration.current.screenWidthDp * 0.85f).dp)
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.width(drawerWidth),
+                modifier = Modifier.width(320.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.surface
             ) {
                 ChatHistoryDrawerContent(
@@ -219,7 +217,7 @@ fun ChatScreen(
                                 Text(
                                     text = stringResource(R.string.ai_financial_advisor),
                                     fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextGray
                                 )
                             }
                         }
@@ -266,14 +264,9 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .consumeWindowInsets(paddingValues)
-                    .imePadding(),
-                contentAlignment = Alignment.TopCenter
             ) {
                 Column(
-                    modifier = Modifier
-                        .widthIn(max = 760.dp)
-                        .fillMaxSize()
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     LazyColumn(
                         state = listState,
@@ -429,7 +422,7 @@ private fun ChatHistoryDrawerContent(
             ) {
                 Text(
                     text = stringResource(R.string.no_chat_history),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TextGray,
                     fontSize = 13.sp
                 )
             }
@@ -442,7 +435,7 @@ private fun ChatHistoryDrawerContent(
             ) {
                 items(sessions, key = { it.id }) { session ->
                     val isSelected = session.id == currentSessionId
-                    val containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
+                    val containerColor = if (isSelected) MediumGreen.copy(alpha = 0.14f) else Color.Transparent
 
                     Surface(
                         onClick = { onSelectSession(session) },
@@ -459,7 +452,7 @@ private fun ChatHistoryDrawerContent(
                             Icon(
                                 imageVector = Icons.Default.ChatBubbleOutline,
                                 contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isSelected) MediumGreen else TextGray,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -471,12 +464,12 @@ private fun ChatHistoryDrawerContent(
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    color = if (isSelected) DarkGreen else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = formatSessionTime(session.updatedAt, todayStr, yesterdayStr),
                                     fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextGray
                                 )
                             }
                             IconButton(
@@ -486,7 +479,7 @@ private fun ChatHistoryDrawerContent(
                                 Icon(
                                     imageVector = Icons.Default.DeleteOutline,
                                     contentDescription = stringResource(R.string.delete),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    tint = TextGray.copy(alpha = 0.7f),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -498,7 +491,7 @@ private fun ChatHistoryDrawerContent(
 
         // Footer Action
         if (sessions.isNotEmpty()) {
-            HorizontalDivider(color = MoneyTheme.colors.divider)
+            HorizontalDivider(color = Color.LightGray.copy(alpha = 0.4f))
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(
                 onClick = onClearAllHistory,
@@ -583,8 +576,8 @@ fun AiRespondingBubble() {
         // Bubble container
         Surface(
             shape = RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
-            color = MoneyTheme.colors.subtleSurface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            color = Color(0xFFF3F6F5),
+            border = BorderStroke(1.dp, MediumGreen.copy(alpha = 0.25f)),
             modifier = Modifier.widthIn(max = 280.dp)
         ) {
             Column(
@@ -607,7 +600,7 @@ fun AiRespondingBubble() {
                     text = stringResource(R.string.ai_thinking),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = textAlpha)
+                    color = DarkGreen.copy(alpha = textAlpha)
                 )
             }
         }
@@ -651,8 +644,8 @@ private fun BouncingDot(delayMs: Int) {
 @Composable
 fun ChatBubble(message: ChatMessage) {
     val isUser = message.isFromUser
-    val backgroundColor = if (isUser) MediumGreen else MaterialTheme.colorScheme.surfaceVariant
-    val contentColor = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface
+    val backgroundColor = if (isUser) MediumGreen else Color(0xFFEFEFEF)
+    val contentColor = if (isUser) Color.White else Color(0xFF1F2937)
     val alignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
     val shape = if (isUser) {
         RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
@@ -667,10 +660,9 @@ fun ChatBubble(message: ChatMessage) {
         Column(
             horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
         ) {
-            val maxBubbleWidth = (LocalConfiguration.current.screenWidthDp * 0.78f).dp.coerceIn(220.dp, 460.dp)
             Box(
                 modifier = Modifier
-                    .widthIn(max = maxBubbleWidth)
+                    .widthIn(max = 300.dp)
                     .clip(shape)
                     .background(backgroundColor)
                     .padding(12.dp)
@@ -685,7 +677,7 @@ fun ChatBubble(message: ChatMessage) {
             Text(
                 text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(message.timestamp),
                 fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TextGray,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
             )
         }
@@ -723,9 +715,9 @@ fun MessageInput(
             shape = RoundedCornerShape(24.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MediumGreen,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                unfocusedBorderColor = Color.LightGray,
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(
@@ -741,7 +733,7 @@ fun MessageInput(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(if (isEnabled && value.isNotBlank()) MediumGreen else MaterialTheme.colorScheme.surfaceVariant)
+                .background(if (isEnabled && value.isNotBlank()) MediumGreen else Color.LightGray)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Send,
@@ -777,11 +769,10 @@ private fun SmartReplyChipsRow(
             Text(
                 text = stringResource(R.string.smart_replies_header),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextGray
             )
         }
 
-        val isDark = MoneyTheme.colors.isDark
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -789,19 +780,19 @@ private fun SmartReplyChipsRow(
             items(chips, key = { it.id }) { chip ->
                 val (bgColor, borderColor, textColor) = when (chip.category) {
                     SmartReplyCategory.ALERT, SmartReplyCategory.ANOMALY -> Triple(
-                        MoneyTheme.colors.warningContainer,
-                        if (isDark) Color(0xFF664B1C) else Color(0xFFF6C67D),
-                        MoneyTheme.colors.warningColor
+                        Color(0xFFFFF4E5),
+                        Color(0xFFF6C67D),
+                        Color(0xFF9A3412)
                     )
                     SmartReplyCategory.BUDGET -> Triple(
-                        MoneyTheme.colors.incomeContainer,
-                        if (isDark) Color(0xFF234D43) else Color(0xFFB5E2D4),
-                        MaterialTheme.colorScheme.primary
+                        Color(0xFFEDF8F4),
+                        Color(0xFFB5E2D4),
+                        DarkGreen
                     )
                     SmartReplyCategory.INSIGHT -> Triple(
-                        MaterialTheme.colorScheme.surface,
-                        MoneyTheme.colors.subtleBorder,
-                        MaterialTheme.colorScheme.onSurface
+                        Color.White,
+                        Color(0xFFD5DFDC),
+                        Color(0xFF1F2937)
                     )
                 }
 

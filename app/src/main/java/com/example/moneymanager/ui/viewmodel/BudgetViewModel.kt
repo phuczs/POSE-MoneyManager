@@ -19,7 +19,6 @@ import com.example.moneymanager.domain.usecase.budget.UpdateBudgetUseCase
 import com.example.moneymanager.domain.usecase.transaction.GetAllTransactionsUseCase
 import com.example.moneymanager.util.NotificationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Date
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -55,9 +53,6 @@ class BudgetViewModel @Inject constructor(
     private val _budgetHistory = MutableStateFlow<List<BudgetHistoryEntry>>(emptyList())
     val budgetHistory: StateFlow<List<BudgetHistoryEntry>> = _budgetHistory.asStateFlow()
 
-    private var historyJob: Job? = null
-    private val attemptedAutoRenewIds = ConcurrentHashMap.newKeySet<String>()
-
     init {
         loadBudgets()
     }
@@ -70,38 +65,35 @@ class BudgetViewModel @Inject constructor(
             ) { allBudgets, transactions ->
                 val todayMs = System.currentTimeMillis()
 
-                // Trigger auto-renew outside pure state transformation at most once per expired recurring id
-                val unattemptedExpired = allBudgets.filter {
-                    it.isRecurring && it.endDate < todayMs && it.id.isNotBlank() && attemptedAutoRenewIds.add(it.id)
-                }
-                if (unattemptedExpired.isNotEmpty()) {
-                    val expiredWithProgress = unattemptedExpired.map { b ->
-                        val spent = matchingExpenseTransactions(transactions, b).sumOf { it.amount }
+                // Check expired recurring budgets and auto-renew
+                val expiredRecurring = allBudgets.filter { it.isRecurring && it.endDate < todayMs }
+                if (expiredRecurring.isNotEmpty()) {
+                    val expiredWithProgress = expiredRecurring.map { b ->
+                        val spent = transactions
+                            .filter {
+                                it.category == b.category &&
+                                        it.date >= b.startDate &&
+                                        it.date <= b.endDate &&
+                                        it.type == "expense"
+                            }
+                            .sumOf { it.amount }
                         BudgetWithProgress(b, spent)
                     }
-                    viewModelScope.launch {
-                        autoRenewBudgetsUseCase(expiredWithProgress, allBudgets, todayMs)
-                    }
+                    autoRenewBudgetsUseCase(expiredWithProgress, allBudgets)
                 }
 
                 // Active budgets for current point in time
                 val activeBudgets = allBudgets.filter { it.startDate <= todayMs && it.endDate >= todayMs }
-                val pastBudgetsRaw = allBudgets.filter { it.endDate < todayMs }
-                    .sortedByDescending { it.endDate }
-
-                val txMap = HashMap<String, List<Transaction>>()
                 val updatedBudgets = activeBudgets.map { budget ->
-                    val matched = matchingExpenseTransactions(transactions, budget)
-                        .sortedByDescending { it.date }
-                    txMap[budget.id] = matched
-                    BudgetWithProgress(budget, matched.sumOf { it.amount })
-                }
-
-                val pastBudgets = pastBudgetsRaw.map { budget ->
-                    val matched = matchingExpenseTransactions(transactions, budget)
-                        .sortedByDescending { it.date }
-                    txMap[budget.id] = matched
-                    BudgetWithProgress(budget, matched.sumOf { it.amount })
+                    val spent = transactions
+                        .filter {
+                            it.category == budget.category &&
+                                    it.date >= budget.startDate &&
+                                    it.date <= budget.endDate &&
+                                    it.type == "expense"
+                        }
+                        .sumOf { it.amount }
+                    BudgetWithProgress(budget, spent)
                 }
 
                 val overallBudget = updatedBudgets.sumOf { it.budget.effectiveAmount }
@@ -111,14 +103,11 @@ class BudgetViewModel @Inject constructor(
 
                 _dailyVelocityReport.value = calculateDailyVelocity(transactions)
 
-                val sortedActive = updatedBudgets.sortedByDescending { it.progress }
                 BudgetsUiState.Success(
-                    budgets = sortedActive,
-                    topThreeBudgets = sortedActive.take(3),
+                    budgets = updatedBudgets.sortedByDescending { it.progress },
+                    topThreeBudgets = updatedBudgets.sortedByDescending { it.progress }.take(3),
                     overallBudget = overallBudget,
-                    overallSpent = overallSpent,
-                    pastBudgets = pastBudgets,
-                    transactionsByBudgetId = txMap
+                    overallSpent = overallSpent
                 )
             }.collect { state ->
                 _uiState.value = state
@@ -126,28 +115,24 @@ class BudgetViewModel @Inject constructor(
         }
     }
 
-    private fun matchingExpenseTransactions(
-        transactions: List<Transaction>,
-        budget: Budget
-    ): List<Transaction> = transactions.filter {
-        it.type.equals("expense", ignoreCase = true) &&
-            it.category.equals(budget.category, ignoreCase = true) &&
-            it.date >= budget.startDate &&
-            it.date <= budget.endDate
-    }
-
     /**
      * Loads historical budget periods for a given category for period comparison (Phase 4.2).
      */
     fun loadBudgetHistory(category: String, limit: Int = 6) {
-        historyJob?.cancel()
-        historyJob = viewModelScope.launch {
+        viewModelScope.launch {
             combine(
                 getBudgetHistoryUseCase(category, limit),
                 getAllTransactionsUseCase()
             ) { historyBudgets, transactions ->
                 historyBudgets.map { budget ->
-                    val spent = matchingExpenseTransactions(transactions, budget).sumOf { it.amount }
+                    val spent = transactions
+                        .filter {
+                            it.category == budget.category &&
+                                    it.date >= budget.startDate &&
+                                    it.date <= budget.endDate &&
+                                    it.type == "expense"
+                        }
+                        .sumOf { it.amount }
                     BudgetHistoryEntry(
                         budgetId = budget.id,
                         category = budget.category,
@@ -232,41 +217,18 @@ class BudgetViewModel @Inject constructor(
     private suspend fun checkBudgetAlerts(budgets: List<BudgetWithProgress>) {
         if (!settingsRepository.isNotificationsEnabled.first()) return
         budgets.forEach { budgetWP ->
-            val alertTierKey = when (budgetWP.status) {
-                BudgetStatus.Over -> "${budgetWP.budget.id}_OVER"
-                BudgetStatus.Warning -> "${budgetWP.budget.id}_WARNING"
-                BudgetStatus.Normal -> null
-            }
-            if (alertTierKey != null && !settingsRepository.hasAlerted(alertTierKey)) {
-                val percent = (budgetWP.progress * 100).toInt()
-                notificationHelper.showBudgetAlert(budgetWP.budget.id, budgetWP.budget.category, percent)
-                settingsRepository.setAlerted(alertTierKey)
+            if (budgetWP.status == BudgetStatus.Warning || budgetWP.status == BudgetStatus.Over) {
+                if (!settingsRepository.hasAlerted(budgetWP.budget.id)) {
+                    val percent = (budgetWP.progress * 100).toInt()
+                    notificationHelper.showBudgetAlert(budgetWP.budget.id, budgetWP.budget.category, percent)
+                    settingsRepository.setAlerted(budgetWP.budget.id)
+                }
             }
         }
     }
 
     fun saveBudget(budget: Budget) {
-        viewModelScope.launch {
-            val existingOverlap = (uiState.value as? BudgetsUiState.Success)
-                ?.budgets
-                ?.firstOrNull {
-                    it.budget.category.equals(budget.category, ignoreCase = true) &&
-                        it.budget.startDate <= budget.endDate &&
-                        it.budget.endDate >= budget.startDate
-                }
-                ?.budget
-            if (existingOverlap != null) {
-                updateBudgetUseCase(
-                    budget.copy(
-                        id = existingOverlap.id,
-                        userId = existingOverlap.userId,
-                        rolloverAmount = existingOverlap.rolloverAmount
-                    )
-                )
-            } else {
-                saveBudgetUseCase(budget)
-            }
-        }
+        viewModelScope.launch { saveBudgetUseCase(budget) }
     }
 
     fun updateBudget(budget: Budget) {
@@ -300,8 +262,6 @@ sealed interface BudgetsUiState {
         val topThreeBudgets: List<BudgetWithProgress>,
         val overallBudget: Double,
         val overallSpent: Double,
-        val pastBudgets: List<BudgetWithProgress> = emptyList(),
-        val transactionsByBudgetId: Map<String, List<Transaction>> = emptyMap()
     ) : BudgetsUiState
     data class Error(val message: String) : BudgetsUiState
 }

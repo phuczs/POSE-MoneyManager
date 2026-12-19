@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,10 +46,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -72,21 +80,26 @@ enum class BottomNavTab {
 }
 
 /**
- * Theme-aware floating capsule navigation bar with a raised center action squircle.
- * Adapts its pill surface, borders, shadows, and tab ink between Light and Dark themes
- * while remaining responsive across compact 320dp phones, large font scales, and tablets.
+ * Compact theme-aware floating capsule navigation bar with a raised center action squircle
+ * supporting both quick tap and hold-to-drag radial menu.
  */
 @Composable
 fun FloatingNavBar(
     selectedTab: BottomNavTab,
     onSelectTab: (BottomNavTab) -> Unit,
     onAddClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRadialMenuOpen: Boolean = false,
+    onAddCenterPositioned: (Offset) -> Unit = {},
+    onAddLongPressStart: () -> Unit = {},
+    onAddDragOffsetChanged: (Offset) -> Unit = {},
+    onAddDragRelease: () -> Unit = {},
+    onAddDragCancel: () -> Unit = {}
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val horizontalOuterPadding = if (screenWidthDp < 360) 10.dp else 16.dp
-    val centerSlotWidth = if (screenWidthDp < 360) 62.dp else 68.dp
-    val centerButtonSize = if (screenWidthDp < 360) 54.dp else 58.dp
+    val horizontalOuterPadding = if (screenWidthDp < 360) 10.dp else 14.dp
+    val centerSlotWidth = if (screenWidthDp < 360) 56.dp else 60.dp
+    val centerButtonSize = if (screenWidthDp < 360) 46.dp else 48.dp
 
     val isDark = MoneyTheme.colors.isDark
     val accentColor = MaterialTheme.colorScheme.primary
@@ -110,7 +123,7 @@ fun FloatingNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = horizontalOuterPadding, vertical = 10.dp),
+            .padding(horizontal = horizontalOuterPadding, vertical = 6.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
@@ -119,25 +132,25 @@ fun FloatingNavBar(
                 .fillMaxWidth(),
             contentAlignment = Alignment.BottomCenter
         ) {
-            // Theme-adaptive floating capsule container
+            // Compact floating capsule container
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(34.dp),
+                        elevation = 12.dp,
+                        shape = RoundedCornerShape(28.dp),
                         ambientColor = Color.Black.copy(alpha = pillShadowAlphaAmbient),
                         spotColor = Color.Black.copy(alpha = pillShadowAlphaSpot)
                     ),
-                shape = RoundedCornerShape(34.dp),
+                shape = RoundedCornerShape(28.dp),
                 color = pillSurfaceColor,
                 border = BorderStroke(1.dp, pillBorderColor)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 64.dp)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .defaultMinSize(minHeight = 56.dp)
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -193,24 +206,86 @@ fun FloatingNavBar(
                 }
             }
 
-            // Raised accent squircle '+' button protruding cleanly above the capsule
-            val gradientTop = if (isDark) Color(0xFF00C47D) else accentColor
-            val gradientBottom = if (isDark) Color(0xFF00965E) else MoneyTheme.colors.headerBackground
+            // Compact raised accent squircle '+' button with hold-to-drag gesture
+            val haptic = LocalHapticFeedback.current
+            val buttonScale by animateFloatAsState(
+                targetValue = if (isRadialMenuOpen) 0.90f else 1f,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "addBtnScale"
+            )
+            val gradientTop = if (isRadialMenuOpen) Color(0xFF1B5E20) else if (isDark) Color(0xFF00C47D) else accentColor
+            val gradientBottom = if (isRadialMenuOpen) Color(0xFF144718) else if (isDark) Color(0xFF00965E) else MoneyTheme.colors.headerBackground
+
             Surface(
-                onClick = onAddClick,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp)
+                    .padding(bottom = 10.dp)
                     .size(centerButtonSize)
+                    .scale(buttonScale)
+                    .onGloballyPositioned { coords ->
+                        onAddCenterPositioned(coords.boundsInRoot().center)
+                    }
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val startPos = down.position
+                            var longPressActivated = false
+                            var finishedCleanly = false
+
+                            try {
+                                val quickRelease = withTimeoutOrNull(240L) {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) {
+                                            return@withTimeoutOrNull change
+                                        }
+                                    }
+                                    null
+                                }
+
+                                if (quickRelease != null) {
+                                    quickRelease.consume()
+                                    finishedCleanly = true
+                                    onAddClick()
+                                    return@awaitEachGesture
+                                }
+
+                                // Kích hoạt chế độ nhấn giữ bung 4 section
+                                longPressActivated = true
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onAddLongPressStart()
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    val delta = change.position - startPos
+                                    if (change.pressed) {
+                                        change.consume()
+                                        onAddDragOffsetChanged(delta)
+                                    } else {
+                                        change.consume()
+                                        finishedCleanly = true
+                                        onAddDragRelease()
+                                        break
+                                    }
+                                }
+                            } finally {
+                                if (longPressActivated && !finishedCleanly) {
+                                    onAddDragCancel()
+                                }
+                            }
+                        }
+                    }
                     .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(20.dp),
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(16.dp),
                         ambientColor = accentColor.copy(alpha = if (isDark) 0.55f else 0.35f),
                         spotColor = accentColor.copy(alpha = if (isDark) 0.65f else 0.45f)
                     ),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = Color.Transparent,
-                border = BorderStroke(2.dp, addRimColor)
+                border = BorderStroke(1.5.dp, addRimColor)
             ) {
                 Box(
                     modifier = Modifier
@@ -225,7 +300,7 @@ fun FloatingNavBar(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = stringResource(R.string.add_transaction),
                         tint = Color.White,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -269,8 +344,8 @@ private fun RowScope.FloatingNavItem(
     Column(
         modifier = Modifier
             .weight(1f)
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .defaultMinSize(minHeight = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -283,9 +358,9 @@ private fun RowScope.FloatingNavItem(
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(pillBg)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 3.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -293,16 +368,16 @@ private fun RowScope.FloatingNavItem(
                 contentDescription = label,
                 tint = iconColor,
                 modifier = Modifier
-                    .size(21.dp)
+                    .size(19.dp)
                     .scale(iconScale)
             )
         }
 
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = labelColor,
             maxLines = 1,

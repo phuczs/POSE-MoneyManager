@@ -53,10 +53,6 @@ class BankNotificationUpdateAlertTest {
             "bank_detail_screen/bank_1",
             Screen.BankDetail.createRoute("bank_1")
         )
-        assertEquals(
-            "bank_detail_screen/bank_1?confirmChangeId=chg_42",
-            Screen.BankDetail.createRoute("bank_1", "chg_42")
-        )
     }
 
     @Test

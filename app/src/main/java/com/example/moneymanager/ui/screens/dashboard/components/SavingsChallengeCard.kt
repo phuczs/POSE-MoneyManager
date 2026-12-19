@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,15 +50,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.domain.model.ChallengeStatus
 import com.example.moneymanager.domain.model.SavingsChallenge
+import com.example.moneymanager.ui.theme.DarkGreen
 import com.example.moneymanager.ui.theme.LightGreen
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
+import com.example.moneymanager.ui.theme.TextPrimary
+import com.example.moneymanager.ui.theme.TextSecondary
 import com.example.moneymanager.util.toCurrencyString
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +79,7 @@ fun SavingsChallengeCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         if (activeChallenge != null && activeChallenge.status == ChallengeStatus.ACTIVE) {
@@ -102,8 +102,7 @@ fun SavingsChallengeCard(
     if (showPickerSheet) {
         ModalBottomSheet(
             onDismissRequest = { showPickerSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             SavingsChallengePickerContent(
                 challenges = suggestedChallenges,
@@ -162,21 +161,21 @@ private fun ActiveChallengeContent(
                         Icon(
                             imageVector = Icons.Default.LocalFireDepartment,
                             contentDescription = "Streak",
-                            tint = MoneyTheme.colors.expenseColor,
+                            tint = Color(0xFFFF5722),
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "${challenge.currentStreak}/${challenge.targetDays} ngày",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MoneyTheme.colors.expenseColor
+                            color = Color(0xFFFF5722)
                         )
                     }
                     Text(
                         text = challenge.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary
                     )
                 }
             }
@@ -192,8 +191,8 @@ private fun ActiveChallengeContent(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                color = MediumGreen,
+                trackColor = Color(0xFFE0F2F1)
             )
         }
 
@@ -204,7 +203,7 @@ private fun ActiveChallengeContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(MoneyTheme.colors.incomeContainer)
+                .background(Color(0xFFE8F5E9))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -213,18 +212,18 @@ private fun ActiveChallengeContent(
                 Text(
                     text = "Đã giữ lại được (thời gian thực):",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MoneyTheme.colors.incomeColor
+                    color = Color(0xFF2E7D32)
                 )
                 Text(
                     text = "+${challenge.savedAmount.toCurrencyString(currencyCode)}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MoneyTheme.colors.incomeColor
+                    color = Color(0xFF1B5E20)
                 )
             }
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface
+                color = Color.White
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -233,7 +232,7 @@ private fun ActiveChallengeContent(
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
                         contentDescription = "Badge",
-                        tint = MoneyTheme.colors.warningColor,
+                        tint = Color(0xFFFFB300),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -241,7 +240,7 @@ private fun ActiveChallengeContent(
                         text = challenge.badgeName,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary
                     )
                 }
             }
@@ -258,7 +257,7 @@ private fun ActiveChallengeContent(
             Text(
                 text = challenge.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TextSecondary,
                 modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -309,12 +308,12 @@ private fun InactiveChallengeBanner(
                     text = "Thử Thách Tiết Kiệm Game Hóa",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = TextPrimary
                 )
                 Text(
                     text = "AI đã tạo $suggestedCount thử thách phù hợp với thói quen của bạn.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
             }
         }
@@ -352,23 +351,22 @@ fun SavingsChallengePickerContent(
                     text = "Chọn Thử Thách Tiết Kiệm 🎯",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = DarkGreen
                 )
                 Text(
                     text = "Chọn 1 mục tiêu để xây dựng thói quen và nhận huy hiệu!",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        val maxListHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxListHeight),
+                .height(420.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(challenges) { challenge ->
@@ -395,7 +393,7 @@ private fun ChallengeSelectionItem(
             .fillMaxWidth()
             .clickable(onClick = onSelect),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MoneyTheme.colors.subtleSurface),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FBFB)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -415,12 +413,12 @@ private fun ChallengeSelectionItem(
                             text = challenge.title,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = TextPrimary
                         )
                         Text(
                             text = "${challenge.targetDays} ngày liên tiếp • Huy hiệu: ${challenge.badgeName}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MediumGreen,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -432,7 +430,7 @@ private fun ChallengeSelectionItem(
             Text(
                 text = challenge.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextSecondary
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -446,7 +444,7 @@ private fun ChallengeSelectionItem(
                     text = "Kỳ vọng tiết kiệm: ~${challenge.targetSavings.toCurrencyString(currencyCode)}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MoneyTheme.colors.incomeColor
+                    color = Color(0xFF2E7D32)
                 )
 
                 Button(

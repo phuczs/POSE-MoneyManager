@@ -1,19 +1,24 @@
 package com.example.moneymanager.di
 
+import com.example.moneymanager.data.local.AppDatabase
+import com.example.moneymanager.data.local.AppNotificationDao
 import com.example.moneymanager.data.repository.AiServiceRepositoryImpl
 import com.example.moneymanager.data.repository.FirebaseAuthRepositoryImpl
 import com.example.moneymanager.data.repository.FirebaseBudgetRepositoryImpl
 import com.example.moneymanager.data.repository.FirebaseCategoryRepositoryImpl
+import com.example.moneymanager.data.repository.MLKitReceiptScannerImpl
 import com.example.moneymanager.data.repository.OfflineFirstTransactionRepositoryImpl
 import com.example.moneymanager.data.repository.SettingsRepositoryImpl
 import com.example.moneymanager.domain.repository.AiServiceRepository
 import com.example.moneymanager.domain.repository.AuthRepository
 import com.example.moneymanager.domain.repository.BudgetRepository
 import com.example.moneymanager.domain.repository.CategoryRepository
+import com.example.moneymanager.domain.repository.ReceiptScannerService
 import com.example.moneymanager.domain.repository.SettingsRepository
 import com.example.moneymanager.domain.repository.TransactionRepository
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
@@ -91,4 +96,18 @@ abstract class RepositoryModule {
     abstract fun bindNotificationRepository(
         impl: com.example.moneymanager.data.repository.RoomNotificationRepositoryImpl
     ): com.example.moneymanager.domain.repository.NotificationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReceiptScannerService(
+        impl: MLKitReceiptScannerImpl
+    ): ReceiptScannerService
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideAppNotificationDao(db: AppDatabase): AppNotificationDao {
+            return db.appNotificationDao()
+        }
+    }
 }

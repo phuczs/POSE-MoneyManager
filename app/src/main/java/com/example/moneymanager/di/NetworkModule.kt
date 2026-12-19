@@ -55,8 +55,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(settingsRepository: SettingsRepository): OkHttpClient {
-        val baseUrlInterceptor = OllamaBaseUrlInterceptor { settingsRepository.ollamaBaseUrl.value }
-
+        val baseUrlInterceptor = OllamaBaseUrlInterceptor { BuildConfig.OLLAMA_BASE_URL }
         // 1. Tạo bộ ghi log để xem request/response trong Logcat
         val loggingInterceptor = HttpLoggingInterceptor { message ->
             // Vẫn giữ logic lọc của bạn nếu muốn

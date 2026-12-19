@@ -25,13 +25,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.moneymanager.R
 import com.example.moneymanager.domain.model.BalanceChange
 import com.example.moneymanager.ui.theme.MediumGreen
-import com.example.moneymanager.ui.theme.MoneyTheme
+import com.example.moneymanager.ui.theme.TextGray
+import com.example.moneymanager.ui.theme.TextPrimary
 import com.example.moneymanager.util.toCurrencyString
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -64,13 +63,10 @@ fun BalanceTrendCanvasChart(
     val maxVal = remember(points) { points.maxOf { it.second } }
     val dateFmt = remember { SimpleDateFormat("dd/MM", Locale.getDefault()) }
 
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val baselineColor = MoneyTheme.colors.divider
-
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = surfaceColor),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -82,14 +78,14 @@ fun BalanceTrendCanvasChart(
                     text = stringResource(R.string.bank_balance_chart_title),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary
                     )
                 )
                 Text(
                     text = maxVal.toCurrencyString(currencyCode),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFeatureSettings = "tnum",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = TextGray
                     )
                 )
             }
@@ -102,25 +98,23 @@ fun BalanceTrendCanvasChart(
                     .height(120.dp)
             ) {
                 val range = (maxVal - minVal).takeIf { it > 0.01 } ?: 1.0
-                val padX = 6.dp.toPx()
                 val padTop = 10.dp.toPx()
                 val padBottom = 10.dp.toPx()
-                val usableWidth = (size.width - padX * 2).coerceAtLeast(1f)
                 val usableHeight = (size.height - padTop - padBottom).coerceAtLeast(1f)
-                val stepX = if (points.size > 1) usableWidth / (points.size - 1) else usableWidth
+                val stepX = if (points.size > 1) size.width / (points.size - 1) else size.width
 
                 val offsets = points.mapIndexed { idx, (_, value) ->
                     val ratio = ((value - minVal) / range).toFloat().coerceIn(0f, 1f)
-                    val x = if (points.size > 1) padX + idx * stepX else size.width / 2f
+                    val x = idx * stepX
                     val y = size.height - padBottom - ratio * usableHeight
                     Offset(x, y)
                 }
 
                 // Subtle horizontal baseline
                 drawLine(
-                    color = baselineColor,
-                    start = Offset(padX, size.height - padBottom),
-                    end = Offset(size.width - padX, size.height - padBottom),
+                    color = Color(0xFFE9ECEF),
+                    start = Offset(0f, size.height - padBottom),
+                    end = Offset(size.width, size.height - padBottom),
                     strokeWidth = 1.dp.toPx()
                 )
 
@@ -159,7 +153,7 @@ fun BalanceTrendCanvasChart(
 
                 offsets.forEachIndexed { idx, pt ->
                     drawCircle(
-                        color = surfaceColor,
+                        color = Color.White,
                         radius = if (idx == offsets.lastIndex) 5.5.dp.toPx() else 3.5.dp.toPx(),
                         center = pt
                     )
@@ -175,36 +169,24 @@ fun BalanceTrendCanvasChart(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = dateFmt.format(Date(points.first().first)),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Start
+                    color = TextGray
                 )
                 Text(
                     text = minVal.toCurrencyString(currencyCode),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFeatureSettings = "tnum",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1.4f),
-                    textAlign = TextAlign.Center
+                        color = TextGray
+                    )
                 )
                 Text(
                     text = dateFmt.format(Date(points.last().first)),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.End
+                    color = TextGray
                 )
             }
         }
