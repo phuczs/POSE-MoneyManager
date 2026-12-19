@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import com.example.moneymanager.domain.model.AppThemeMode
 import com.example.moneymanager.domain.model.BankAppRegistry
 import com.example.moneymanager.domain.model.CapturedBankNotification
 import com.example.moneymanager.domain.repository.SettingsRepository
@@ -51,6 +52,10 @@ class FakeSettingsRepository : SettingsRepository {
         _hasCompletedOnboarding.value = userOnboardedMap[userId] ?: false
     }
 
+    override suspend fun syncFromRemote(userId: String) {
+        TODO("Not yet implemented")
+    }
+
     private val _selectedCurrency = MutableStateFlow("VND")
     override val selectedCurrency: StateFlow<String> = _selectedCurrency.asStateFlow()
     override fun setCurrency(currencyCode: String) { _selectedCurrency.value = currencyCode }
@@ -78,6 +83,21 @@ class FakeSettingsRepository : SettingsRepository {
     override fun recordCapturedNotification(entry: CapturedBankNotification) {
         _recentCapturedNotifications.value = (listOf(entry) + _recentCapturedNotifications.value).take(15)
     }
+
+    override val ollamaBaseUrl: StateFlow<String>
+        get() = TODO("Not yet implemented")
+
+    override fun setOllamaBaseUrl(url: String) {
+        TODO("Not yet implemented")
+    }
+
+    override val themeMode: StateFlow<AppThemeMode>
+        get() = TODO("Not yet implemented")
+
+    override fun setThemeMode(mode: AppThemeMode) {
+        TODO("Not yet implemented")
+    }
+
 }
 
 class OnboardingPreferencesTest {

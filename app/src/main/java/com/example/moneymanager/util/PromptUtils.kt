@@ -354,7 +354,7 @@ object PromptUtils {
         val trimmed = input.trim()
         if (trimmed.isBlank()) return null
 
-        val regex = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*(k|nghìn|nghin|ng|tr|triệu|trieu|m|củ|cu|lít|lit|tỷ|ty|\$)?\b""")
+        val regex = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*(k|nghìn|nghin|ng|tr|triệu|trieu|m|củ|cu|lít|lit|tỷ|ty|\$)?(?!\p{L})""")
         val match = regex.findAll(trimmed).lastOrNull() ?: return null
 
         val numberStr = match.groupValues[1].replace(',', '.')
