@@ -68,7 +68,9 @@ fun MainContainer(
     navController: NavHostController,
     authViewModel: AuthViewModel = hiltViewModel(),
     openWeeklyDigestOnStart: Boolean = false,
-    onConsumeWeeklyDigestFlag: () -> Unit = {}
+    onConsumeWeeklyDigestFlag: () -> Unit = {},
+    launchQuickAction: String? = null,
+    onConsumeQuickAction: () -> Unit = {}
 ) {
     val isAuthenticated by authViewModel.isAuthenticated.collectAsState(initial = false)
     val currentLanguage by authViewModel.currentLanguage.collectAsState(initial = "vi")
@@ -90,6 +92,20 @@ fun MainContainer(
     // Trạng thái mở BottomSheet cho Scan / Image / Voice
     var receiptLaunchMode by remember { mutableStateOf<ReceiptLaunchMode?>(null) }
     var showVoiceSheet by remember { mutableStateOf(false) }
+
+    // Mở nhanh chụp bill / giọng nói khi bấm từ Widget
+    LaunchedEffect(launchQuickAction) {
+        when (launchQuickAction) {
+            com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_SCAN_RECEIPT -> {
+                receiptLaunchMode = ReceiptLaunchMode.CAMERA
+                onConsumeQuickAction()
+            }
+            com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_VOICE_ADD -> {
+                showVoiceSheet = true
+                onConsumeQuickAction()
+            }
+        }
+    }
 
     val topLevelRoutes = remember {
         setOf(
@@ -320,6 +336,7 @@ fun NavGraph(
                 onNavigateToBudgets = { navController.navigate(Screen.Budgets.route) },
                 onNavigateToChat = { navController.navigate(Screen.Chat.route) },
                 onNavigateToFinancialDna = { navController.navigate(Screen.FinancialDna.route) },
+                onNavigateToBankAccounts = { navController.navigate(Screen.BankAccounts.route) },
                 openWeeklyDigestOnStart = openWeeklyDigestOnStart,
                 onConsumeWeeklyDigestFlag = onConsumeWeeklyDigestFlag
             )

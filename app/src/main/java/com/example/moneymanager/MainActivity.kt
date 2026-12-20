@@ -117,6 +117,7 @@ class MainActivity : FragmentActivity() {
                         } else {
                             val navController = rememberNavController()
                             var openWeeklyDigest by remember { mutableStateOf(false) }
+                            var pendingQuickAction by remember { mutableStateOf<String?>(null) }
 
                             LaunchedEffect(intent) {
                                 val target = intent.getStringExtra(com.example.moneymanager.widget.MoneyManagerWidgetProvider.EXTRA_NAVIGATE_TO)
@@ -128,6 +129,12 @@ class MainActivity : FragmentActivity() {
                                         }
                                         com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_CHAT -> {
                                             navController.navigate(com.example.moneymanager.ui.navigation.Screen.Chat.route)
+                                        }
+                                        com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_SCAN_RECEIPT -> {
+                                            pendingQuickAction = com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_SCAN_RECEIPT
+                                        }
+                                        com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_VOICE_ADD -> {
+                                            pendingQuickAction = com.example.moneymanager.widget.MoneyManagerWidgetProvider.NAV_VOICE_ADD
                                         }
                                         com.example.moneymanager.util.NotificationHelper.NAV_BUDGETS -> {
                                             navController.navigate(com.example.moneymanager.ui.navigation.Screen.Budgets.route)
@@ -150,7 +157,9 @@ class MainActivity : FragmentActivity() {
                             MainContainer(
                                 navController = navController,
                                 openWeeklyDigestOnStart = openWeeklyDigest,
-                                onConsumeWeeklyDigestFlag = { openWeeklyDigest = false }
+                                onConsumeWeeklyDigestFlag = { openWeeklyDigest = false },
+                                launchQuickAction = pendingQuickAction,
+                                onConsumeQuickAction = { pendingQuickAction = null }
                             )
                         }
                     }

@@ -613,6 +613,9 @@
     <string name="widget_overlay_smart_hint">Vd: Ăn trưa 45k, Cafe 30k, Lương 15tr…</string>
     <string name="widget_overlay_save">Lưu ngay</string>
     <string name="widget_overlay_open_full">Mở form đầy đủ</string>
+    <string name="widget_scan_bill">📷 Chụp bill</string>
+    <string name="widget_voice_add">🎤 Giọng nói</string>
+    <string name="dashboard_bank_link">Liên kết NH</string>
 
     <!-- Menu quạt nhấn giữ nút + -->
     <string name="quick_action_manual">Nhập tay</string>

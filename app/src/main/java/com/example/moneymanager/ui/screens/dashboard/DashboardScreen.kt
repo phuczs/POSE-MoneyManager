@@ -78,6 +78,7 @@ fun DashboardScreen(
     onNavigateToBudgets: () -> Unit,
     onNavigateToChat: () -> Unit,
     onNavigateToFinancialDna: () -> Unit = {},
+    onNavigateToBankAccounts: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     onTransactionClick: (String) -> Unit,
     openWeeklyDigestOnStart: Boolean = false,
@@ -197,7 +198,8 @@ fun DashboardScreen(
                     onNavigateToStatistics = onNavigateToStatistics,
                     onNavigateToCategories = onNavigateToCategories,
                     onNavigateToChat = onNavigateToChat,
-                    onNavigateToFinancialDna = onNavigateToFinancialDna
+                    onNavigateToFinancialDna = onNavigateToFinancialDna,
+                    onNavigateToBankAccounts = onNavigateToBankAccounts
                 )
             }
 
@@ -641,7 +643,8 @@ fun QuickActionsSection(
     onNavigateToStatistics: () -> Unit,
     onNavigateToCategories: () -> Unit,
     onNavigateToChat: () -> Unit,
-    onNavigateToFinancialDna: () -> Unit = {}
+    onNavigateToFinancialDna: () -> Unit = {},
+    onNavigateToBankAccounts: () -> Unit = {}
 ) {
     Column(modifier = Modifier.padding(top = 16.dp)) {
         LazyRow(
@@ -652,6 +655,7 @@ fun QuickActionsSection(
             item { QuickActionItem(stringResource(R.string.nav_statistics), Icons.Default.BarChart, Color(0xFFFFA000), onNavigateToStatistics) }
             item { QuickActionItem(stringResource(R.string.action_chat), Icons.Default.SmartToy, Color(0xFF9C27B0), onNavigateToChat) }
             item { QuickActionItem(stringResource(R.string.financial_dna_short), Icons.Default.Fingerprint, Color(0xFF00796B), onNavigateToFinancialDna) }
+            item { QuickActionItem(stringResource(R.string.dashboard_bank_link), Icons.Default.AccountBalance, Color(0xFF1E88E5), onNavigateToBankAccounts) }
         }
     }
 }

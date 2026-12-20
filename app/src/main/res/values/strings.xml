@@ -615,6 +615,9 @@
     <string name="widget_overlay_smart_hint">e.g. Lunch 45k, Coffee $5, Salary 15M…</string>
     <string name="widget_overlay_save">Save Now</string>
     <string name="widget_overlay_open_full">Full Form</string>
+    <string name="widget_scan_bill">📷 Scan Bill</string>
+    <string name="widget_voice_add">🎤 Voice Add</string>
+    <string name="dashboard_bank_link">Bank Link</string>
 
     <!-- AI Receipt / Bill Scanner -->
     <string name="receipt_scan_bill_tooltip">Scan receipt</string>

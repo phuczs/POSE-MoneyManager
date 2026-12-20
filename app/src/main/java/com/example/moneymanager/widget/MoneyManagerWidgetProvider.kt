@@ -192,6 +192,8 @@ class MoneyManagerWidgetProvider : AppWidgetProvider() {
         const val EXTRA_START_MODE = "start_mode"
         const val NAV_ADD_TRANSACTION = "add_transaction"
         const val NAV_CHAT = "chat"
+        const val NAV_SCAN_RECEIPT = "scan_receipt"
+        const val NAV_VOICE_ADD = "voice_add"
         const val MODE_SMART = "smart"
         const val MODE_MANUAL = "manual"
 
@@ -299,6 +301,8 @@ class MoneyManagerWidgetProvider : AppWidgetProvider() {
             )
             val chipBg = if (isDark) R.drawable.bg_widget_btn_dark else R.drawable.bg_widget_btn
             val chipTextColor = if (isDark) Color.parseColor("#80CBC4") else Color.parseColor("#004D40")
+            val actionBg = if (isDark) R.drawable.bg_widget_action_dark else R.drawable.bg_widget_action
+            val actionTextColor = Color.parseColor("#FFFFFF")
             val primaryAccent = if (isDark) Color.parseColor("#4DB6AC") else Color.parseColor("#00796B")
             val textPrimary = if (isDark) Color.parseColor("#E8ECEB") else Color.parseColor("#212121")
             val textSecondary = if (isDark) Color.parseColor("#9AA7A4") else Color.parseColor("#757575")
@@ -340,6 +344,14 @@ class MoneyManagerWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_btn_quick_add, localized.getString(R.string.widget_quick_add))
             views.setInt(R.id.widget_btn_quick_add, "setBackgroundResource", chipBg)
             views.setTextColor(R.id.widget_btn_quick_add, chipTextColor)
+
+            views.setTextViewText(R.id.widget_btn_scan_bill, localized.getString(R.string.widget_scan_bill))
+            views.setInt(R.id.widget_btn_scan_bill, "setBackgroundResource", actionBg)
+            views.setTextColor(R.id.widget_btn_scan_bill, actionTextColor)
+
+            views.setTextViewText(R.id.widget_btn_voice_add, localized.getString(R.string.widget_voice_add))
+            views.setInt(R.id.widget_btn_voice_add, "setBackgroundResource", actionBg)
+            views.setTextColor(R.id.widget_btn_voice_add, actionTextColor)
 
             views.setImageViewResource(
                 R.id.widget_btn_toggle_privacy,
@@ -455,6 +467,36 @@ class MoneyManagerWidgetProvider : AppWidgetProvider() {
                     context,
                     102,
                     quickManualIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
+            // Bill photo scan shortcut -> opens Receipt scanner in app
+            val scanBillIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_NAVIGATE_TO, NAV_SCAN_RECEIPT)
+            }
+            views.setOnClickPendingIntent(
+                R.id.widget_btn_scan_bill,
+                PendingIntent.getActivity(
+                    context,
+                    107,
+                    scanBillIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
+            // Voice add shortcut -> opens Voice transaction sheet in app
+            val voiceAddIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_NAVIGATE_TO, NAV_VOICE_ADD)
+            }
+            views.setOnClickPendingIntent(
+                R.id.widget_btn_voice_add,
+                PendingIntent.getActivity(
+                    context,
+                    108,
+                    voiceAddIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
