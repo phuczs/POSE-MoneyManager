@@ -19,7 +19,7 @@ class GeminiRepository @Inject constructor(
     companion object {
         private const val TAG = "GeminiRepository"
         // Standard fast model for Google AI Client SDK v1beta
-        private const val MODEL_NAME = "gemini-1.5-flash"
+        private const val MODEL_NAME = "gemini-3.5-flash-lite"
         private const val REQUEST_TIMEOUT_MS = 20_000L
         private const val MAX_INPUT_CHARS = 8_000
     }

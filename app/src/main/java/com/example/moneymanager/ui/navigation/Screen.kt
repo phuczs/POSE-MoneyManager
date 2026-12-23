@@ -6,7 +6,7 @@ sealed class Screen(val route: String) {
     object Login : Screen("login_screen")
     object Register : Screen("register_screen")
     object Onboarding : Screen("onboarding_screen")
-    
+    object Notifications : Screen("notifications")
     // Main app screens
     object Dashboard : Screen("dashboard_screen")
     object Transactions : Screen("transactions_screen") {

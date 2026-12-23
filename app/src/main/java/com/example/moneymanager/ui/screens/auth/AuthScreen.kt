@@ -562,9 +562,12 @@ fun EmeraldTextField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.Black,          // hoặc Color(0xFF1A1C1E)
+            unfocusedTextColor = Color.Black,        // hoặc Color(0xFF1A1C1E)
             focusedBorderColor = MediumGreen,
             unfocusedBorderColor = Color.LightGray,
             focusedLabelColor = MediumGreen,
+            unfocusedLabelColor = TextGray,
             cursorColor = MediumGreen,
             focusedContainerColor = Color.White,
             unfocusedContainerColor = Color.White
