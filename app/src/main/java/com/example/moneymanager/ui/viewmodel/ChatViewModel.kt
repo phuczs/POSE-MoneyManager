@@ -4,10 +4,10 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneymanager.data.local.AnomalyPreferences
+import com.example.moneymanager.data.repository.GeminiRepository
 import com.example.moneymanager.domain.model.ChatMessage
 import com.example.moneymanager.domain.model.ChatSession
 import com.example.moneymanager.domain.model.SmartReplyChip
-import com.example.moneymanager.domain.repository.AiServiceRepository
 import com.example.moneymanager.domain.repository.AuthRepository
 import com.example.moneymanager.domain.repository.ChatHistoryRepository
 import com.example.moneymanager.domain.repository.SettingsRepository
@@ -32,7 +32,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ChatViewModel @Inject constructor(
-    private val aiServiceRepository: AiServiceRepository,
+    private val geminiRepository: GeminiRepository,
     private val getAllTransactionsUseCase: GetAllTransactionsUseCase,
     private val getBudgetsUseCase: GetBudgetsUseCase,
     private val settingsRepository: SettingsRepository,
@@ -237,7 +237,7 @@ class ChatViewModel @Inject constructor(
                     financialContextPrompt, messageContent, languageCode = currentLanguage
                 )
 
-                val result = aiServiceRepository.queryAi(prompt, jsonMode = false)
+                val result = geminiRepository.generate(prompt, isJsonMode = false)
 
                 removeLoadingMessage(loadingMessageId)
                 result.fold(
