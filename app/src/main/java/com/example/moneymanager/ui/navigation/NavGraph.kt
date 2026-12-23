@@ -48,6 +48,7 @@ import com.example.moneymanager.ui.screens.category.CategoriesScreen
 import com.example.moneymanager.ui.screens.chat.ChatScreen
 import com.example.moneymanager.ui.screens.dashboard.DashboardScreen
 import com.example.moneymanager.ui.screens.dna.FinancialDNAScreen
+import com.example.moneymanager.ui.screens.notification.NotificationsScreen
 import com.example.moneymanager.ui.screens.onboarding.OnboardingScreen
 import com.example.moneymanager.ui.screens.profile.ProfileScreen
 import com.example.moneymanager.ui.screens.recurring.RecurringTransactionsScreen
@@ -337,6 +338,7 @@ fun NavGraph(
                 onNavigateToChat = { navController.navigate(Screen.Chat.route) },
                 onNavigateToFinancialDna = { navController.navigate(Screen.FinancialDna.route) },
                 onNavigateToBankAccounts = { navController.navigate(Screen.BankAccounts.route) },
+                onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) },
                 openWeeklyDigestOnStart = openWeeklyDigestOnStart,
                 onConsumeWeeklyDigestFlag = onConsumeWeeklyDigestFlag
             )
@@ -499,6 +501,17 @@ fun NavGraph(
             ChatScreen(
                 viewModel = chatViewModel,
                 onClose = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Notifications.route) {
+            NotificationsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNotificationTargetClick = { target ->
+                    if (target.isNotBlank()) {
+                        navController.navigate(target)
+                    }
+                }
             )
         }
     }

@@ -126,3 +126,6 @@ fabric.properties
 
 # NDK
 obj/
+receipt_ui_code.txt
+diff_check.txt
+all_project_code.txt
